@@ -24,8 +24,8 @@ try {
         exit;
     }
     
-    // Obtener productos de la tienda
-    $stmt = $pdo->prepare("SELECT * FROM productos WHERE tienda_id = ? AND estado != 'vendido' ORDER BY fecha_creacion DESC");
+    // Obtener productos de la tienda (incluyendo vendidos)
+    $stmt = $pdo->prepare("SELECT * FROM productos WHERE tienda_id = ? ORDER BY fecha_creacion DESC");
     $stmt->execute([$tienda['id']]);
     $productos = $stmt->fetchAll();
     
@@ -37,7 +37,9 @@ try {
     ];
     
     foreach ($productos as $producto) {
-        $contadores[$producto['estado']]++;
+        if (isset($contadores[$producto['estado']])) {
+            $contadores[$producto['estado']]++;
+        }
     }
 } catch (PDOException $e) {
     header('HTTP/1.0 500 Internal Server Error');

@@ -1,7 +1,7 @@
--- Base de datos para productos en venta
-CREATE DATABASE IF NOT EXISTS ventas_dinamarca CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Base de datos para VendoTodo - Plataforma de venta de productos
+CREATE DATABASE IF NOT EXISTS vendotodo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE ventas_dinamarca;
+USE vendotodo;
 
 -- Tabla de usuarios para autenticación
 CREATE TABLE IF NOT EXISTS usuarios (
