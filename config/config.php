@@ -56,6 +56,90 @@ function generarPassword($length = 12) {
 }
 
 /**
+ * Genera un slug único a partir de un texto
+ * @param string $text Texto a convertir en slug
+ * @param PDO $pdo Conexión a la base de datos para verificar unicidad
+ * @return string Slug único
+ */
+function generarSlug($text, $pdo = null) {
+    // Convertir a minúsculas
+    $slug = mb_strtolower($text, 'UTF-8');
+    
+    // Reemplazar caracteres especiales y acentos
+    $slug = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $slug);
+    
+    // Reemplazar espacios y caracteres especiales con guiones
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+    
+    // Eliminar guiones al inicio y final
+    $slug = trim($slug, '-');
+    
+    // Si está vacío, usar un slug por defecto
+    if (empty($slug)) {
+        $slug = 'tienda-' . time();
+    }
+    
+    // Verificar si el slug ya existe y generar uno único
+    if ($pdo) {
+        $slugOriginal = $slug;
+        $contador = 1;
+        
+        while (true) {
+            $stmt = $pdo->prepare("SELECT id FROM tiendas WHERE slug = ?");
+            $stmt->execute([$slug]);
+            if (!$stmt->fetch()) {
+                break; // El slug está disponible
+            }
+            $slug = $slugOriginal . '-' . $contador;
+            $contador++;
+        }
+    }
+    
+    return $slug;
+}
+
+/**
+ * Crea una tienda para un usuario tipo 'tienda'
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $usuarioId ID del usuario
+ * @param string $nombreTienda Nombre de la tienda (opcional, usa username si no se proporciona)
+ * @return int|false ID de la tienda creada o false en caso de error
+ */
+function crearTiendaParaUsuario($pdo, $usuarioId, $nombreTienda = null) {
+    try {
+        // Obtener información del usuario
+        $stmt = $pdo->prepare("SELECT username, nombre FROM usuarios WHERE id = ?");
+        $stmt->execute([$usuarioId]);
+        $usuario = $stmt->fetch();
+        
+        if (!$usuario) {
+            return false;
+        }
+        
+        // Si no se proporciona nombre, usar el nombre del usuario o su username
+        if (empty($nombreTienda)) {
+            $nombreTienda = $usuario['nombre'] ?? $usuario['username'];
+        }
+        
+        // Generar slug único
+        $slug = generarSlug($nombreTienda, $pdo);
+        
+        // Crear la tienda
+        $stmt = $pdo->prepare("INSERT INTO tiendas (nombre, slug, descripcion, usuario_id) VALUES (?, ?, ?, ?)");
+        $descripcion = "Tienda de " . ($usuario['nombre'] ?? $usuario['username']);
+        
+        if ($stmt->execute([$nombreTienda, $slug, $descripcion, $usuarioId])) {
+            return $pdo->lastInsertId();
+        }
+        
+        return false;
+    } catch (PDOException $e) {
+        error_log("Error al crear tienda: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
  * Envía un email con la contraseña generada al nuevo usuario
  * @param string $email Dirección de correo del usuario
  * @param string $username Nombre de usuario

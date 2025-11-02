@@ -17,6 +17,12 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME}.php -f
     RewriteRule ^([^./]+)/?$ $1.php [L]
+    
+    # Si no es un archivo existente y no es una ruta conocida, intentar como slug de tienda
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} ^/([a-z0-9-]+)/?$ [NC]
+    RewriteRule ^([a-z0-9-]+)/?$ tienda.php?slug=$1 [L,QSA]
 </IfModule>
 
 # Proteger archivos de configuración

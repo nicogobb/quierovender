@@ -9,6 +9,25 @@ $currentUser = getCurrentUser();
 // Verificar si el usuario es admin
 $isAdmin = isAdmin();
 
+// Obtener conexión a la base de datos (necesario para obtener tienda)
+$pdo = getDBConnection();
+
+// Obtener la tienda del usuario actual (si es tipo tienda)
+$tiendaActual = null;
+$tiendaId = null;
+if (!$isAdmin) {
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM tiendas WHERE usuario_id = ? LIMIT 1");
+        $stmt->execute([$currentUser['id']]);
+        $tiendaActual = $stmt->fetch();
+        if ($tiendaActual) {
+            $tiendaId = $tiendaActual['id'];
+        }
+    } catch (PDOException $e) {
+        error_log("Error al obtener tienda del usuario: " . $e->getMessage());
+    }
+}
+
 // Función helper para generar URLs del admin
 function adminUrl($path = 'admin', $params = []) {
     return $path . ($params ? '?' . http_build_query($params) : '');
@@ -19,7 +38,6 @@ $mensaje = '';
 $mensaje_tipo = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $pdo = getDBConnection();
     
     if (isset($_POST['accion'])) {
         switch ($_POST['accion']) {
@@ -36,8 +54,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
                 $imagen = $_POST['imagen'] ?? null;
                 
-                $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen) VALUES (?, ?, ?, ?, ?)");
-                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen])) {
+                // Obtener tienda_id del usuario actual
+                if (!$tiendaId) {
+                    $mensaje = 'No tienes una tienda asignada. Contacta al administrador.';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen, tienda_id) VALUES (?, ?, ?, ?, ?, ?)");
+                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $tiendaId])) {
                     header('Location: ' . adminUrl('admin', ['success' => 'created']));
                     exit;
                 } else {
@@ -60,6 +85,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
                 $imagen = $_POST['imagen'] ?? null;
                 
+                // Verificar que el producto pertenezca a la tienda del usuario
+                if ($tiendaId) {
+                    $stmtVerificar = $pdo->prepare("SELECT id FROM productos WHERE id = ? AND tienda_id = ?");
+                    $stmtVerificar->execute([$id, $tiendaId]);
+                    if (!$stmtVerificar->fetch()) {
+                        $mensaje = 'No tienes permisos para editar este producto';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                }
+                
                 $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ? WHERE id = ?");
                 if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $id])) {
                     header('Location: ' . adminUrl('admin', ['success' => 'updated']));
@@ -78,6 +114,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
                 $id = $_POST['id'] ?? 0;
+                
+                // Verificar que el producto pertenezca a la tienda del usuario
+                if ($tiendaId) {
+                    $stmtVerificar = $pdo->prepare("SELECT id FROM productos WHERE id = ? AND tienda_id = ?");
+                    $stmtVerificar->execute([$id, $tiendaId]);
+                    if (!$stmtVerificar->fetch()) {
+                        $mensaje = 'No tienes permisos para eliminar este producto';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                }
+                
                 $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ?");
                 if ($stmt->execute([$id])) {
                     header('Location: ' . adminUrl('admin', ['success' => 'deleted']));
@@ -97,6 +145,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $id = $_POST['id'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
+                
+                // Verificar que el producto pertenezca a la tienda del usuario
+                if ($tiendaId) {
+                    $stmtVerificar = $pdo->prepare("SELECT id FROM productos WHERE id = ? AND tienda_id = ?");
+                    $stmtVerificar->execute([$id, $tiendaId]);
+                    if (!$stmtVerificar->fetch()) {
+                        $mensaje = 'No tienes permisos para modificar este producto';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                }
+                
                 $stmt = $pdo->prepare("UPDATE productos SET estado = ? WHERE id = ?");
                 if ($stmt->execute([$estado, $id])) {
                     header('Location: ' . adminUrl('admin', ['success' => 'status_changed']));
@@ -142,6 +202,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         try {
                             $stmt = $pdo->prepare("INSERT INTO usuarios (username, password, email, tipo, activo) VALUES (?, ?, ?, ?, 1)");
                             if ($stmt->execute([$username, $passwordHash, $email, $tipo])) {
+                                $nuevoUsuarioId = $pdo->lastInsertId();
+                                
+                                // Si es tipo 'tienda', crear tienda automáticamente
+                                if ($tipo === 'tienda') {
+                                    $nombreTienda = $_POST['nombre_tienda'] ?? null;
+                                    $tiendaId = crearTiendaParaUsuario($pdo, $nuevoUsuarioId, $nombreTienda);
+                                    if (!$tiendaId) {
+                                        // Si falla crear la tienda, registrar el error pero no bloquear la creación del usuario
+                                        error_log("Advertencia: Usuario creado pero no se pudo crear la tienda para usuario ID: $nuevoUsuarioId");
+                                    }
+                                }
+                                
                                 // Intentar enviar email (pero siempre mostrar contraseña en pantalla)
                                 @enviarEmailContrasena($email, $username, $password, $tipo);
                                 
@@ -215,18 +287,94 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 break;
+                
+            case 'actualizar_tienda':
+                // Solo usuarios tipo tienda pueden actualizar su tienda
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar tiendas';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (!$tiendaId) {
+                    $mensaje = 'No tienes una tienda asignada';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                $nombre = trim($_POST['nombre'] ?? '');
+                $slug = trim($_POST['slug'] ?? '');
+                $descripcion = trim($_POST['descripcion'] ?? '');
+                
+                // Validaciones
+                if (empty($nombre)) {
+                    $mensaje = 'El nombre de la tienda es obligatorio';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (empty($slug)) {
+                    $mensaje = 'El slug es obligatorio';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Validar formato del slug (solo letras, números y guiones)
+                if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
+                    $mensaje = 'El slug solo puede contener letras minúsculas, números y guiones';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Verificar que el slug no esté en uso por otra tienda
+                try {
+                    $stmt = $pdo->prepare("SELECT id FROM tiendas WHERE slug = ? AND id != ?");
+                    $stmt->execute([$slug, $tiendaId]);
+                    if ($stmt->fetch()) {
+                        $mensaje = 'Este slug ya está en uso por otra tienda';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al verificar el slug: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Actualizar la tienda
+                try {
+                    $stmt = $pdo->prepare("UPDATE tiendas SET nombre = ?, slug = ?, descripcion = ? WHERE id = ? AND usuario_id = ?");
+                    if ($stmt->execute([$nombre, $slug, $descripcion, $tiendaId, $currentUser['id']])) {
+                        // Actualizar $tiendaActual para reflejar los cambios
+                        $tiendaActual['nombre'] = $nombre;
+                        $tiendaActual['slug'] = $slug;
+                        $tiendaActual['descripcion'] = $descripcion;
+                        
+                        header('Location: ' . adminUrl('admin', ['success' => 'tienda_updated', 'tab' => 'mi-tienda']));
+                        exit;
+                    } else {
+                        $mensaje = 'Error al actualizar la tienda';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al actualizar la tienda: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                }
+                break;
         }
     }
 }
 
-// Obtener conexión a la base de datos
-$pdo = getDBConnection();
-
 // Obtener todos los productos (solo si no es admin)
 $productos = [];
-if (!$isAdmin) {
-    $stmt = $pdo->query("SELECT * FROM productos ORDER BY fecha_creacion DESC");
+if (!$isAdmin && $tiendaId) {
+    // Filtrar productos por tienda del usuario
+    $stmt = $pdo->prepare("SELECT * FROM productos WHERE tienda_id = ? ORDER BY fecha_creacion DESC");
+    $stmt->execute([$tiendaId]);
     $productos = $stmt->fetchAll();
+} elseif (!$isAdmin && !$tiendaId) {
+    // Usuario tipo tienda pero sin tienda asignada
+    $productos = [];
 }
 
 // Obtener todos los usuarios
@@ -240,11 +388,11 @@ try {
 }
 
 // Determinar qué pestaña mostrar
-// Admin solo puede ver usuarios, tienda solo puede ver productos
+// Admin solo puede ver usuarios, tienda puede ver productos y su tienda
 if ($isAdmin) {
     $tab_activa = $_GET['tab'] ?? 'usuarios';
-    // Si admin intenta acceder a productos, redirigir a usuarios
-    if ($tab_activa === 'productos') {
+    // Si admin intenta acceder a productos o mi-tienda, redirigir a usuarios
+    if ($tab_activa === 'productos' || $tab_activa === 'mi-tienda') {
         $tab_activa = 'usuarios';
         header('Location: ' . adminUrl('admin', ['tab' => 'usuarios']));
         exit;
@@ -253,6 +401,12 @@ if ($isAdmin) {
     $tab_activa = $_GET['tab'] ?? 'productos';
     // Si el usuario no es admin y está intentando acceder a usuarios, redirigir a productos
     if ($tab_activa === 'usuarios') {
+        $tab_activa = 'productos';
+        header('Location: ' . adminUrl('admin', ['tab' => 'productos']));
+        exit;
+    }
+    // Validar que exista la tienda antes de mostrar la pestaña mi-tienda
+    if ($tab_activa === 'mi-tienda' && !$tiendaId) {
         $tab_activa = 'productos';
         header('Location: ' . adminUrl('admin', ['tab' => 'productos']));
         exit;
@@ -279,22 +433,28 @@ if (isset($_GET['editar']) && !$isAdmin) {
 <body>
     <header>
         <div class="container">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <h1>⚙️ Panel de Administración</h1>
-                    <p style="margin: 5px 0 0 0; font-size: 0.9em; opacity: 0.9;">
+            <div class="header-admin-left">
+                <div class="header-admin-info">
+                    <h1>Panel de Administración</h1>
+                    <p>
                         Bienvenido, <strong><?php echo htmlspecialchars($currentUser['nombre'] ?? $currentUser['username']); ?></strong>
                         <?php if ($isAdmin): ?>
-                            <span style="background: #C8102E; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.8em; margin-left: 8px;">Admin</span>
+                            <span style="background: #000000; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.8em; margin-left: 8px;">Admin</span>
                         <?php else: ?>
-                            <span style="background: #64748b; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.8em; margin-left: 8px;">Tienda</span>
+                            <span style="background: #525252; color: white; padding: 2px 8px; border-radius: 3px; font-size: 0.8em; margin-left: 8px;">Tienda</span>
+                            <?php if ($tiendaActual): ?>
+                                <span style="margin-left: 10px; font-size: 0.85em;">
+                                    📦 <strong><?php echo htmlspecialchars($tiendaActual['nombre']); ?></strong>
+                                    | URL: <code style="background: rgba(255, 255, 255, 0.2); padding: 2px 6px; border-radius: 3px; color: white;">/<?php echo htmlspecialchars($tiendaActual['slug']); ?></code>
+                                </span>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </p>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <a href="index" class="volver">← Volver al sitio</a>
-                    <a href="logout" class="volver" style="background: rgba(239, 68, 68, 0.2);">Cerrar Sesión</a>
-                </div>
+            </div>
+            <div class="header-admin-actions">
+                <a href="/" class="volver">← Volver al sitio</a>
+                <a href="logout" class="volver logout">Cerrar Sesión</a>
             </div>
         </div>
     </header>
@@ -350,6 +510,8 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     // Limpiar la sesión después de mostrar
                     unset($_SESSION['user_password_temp'], $_SESSION['user_username_temp']);
                 }
+            } elseif ($success_msg === 'tienda_updated') {
+                echo '<div class="mensaje mensaje-success">✅ Información de la tienda actualizada exitosamente</div>';
             }
         }
         if ($mensaje): ?>
@@ -359,14 +521,19 @@ if (isset($_GET['editar']) && !$isAdmin) {
         <?php endif; ?>
 
         <!-- Pestañas de navegación -->
-        <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0;">
+        <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 2px solid #e5e5e5;">
             <?php if (!$isAdmin): ?>
-            <a href="?tab=productos" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'productos' ? '#C8102E' : '#64748b'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'productos' ? '#C8102E' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'productos' ? '600' : '400'; ?>;">
+            <a href="?tab=productos" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'productos' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'productos' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'productos' ? '600' : '400'; ?>; transition: all 0.2s;">
                 📦 Productos
             </a>
+            <?php if ($tiendaId): ?>
+            <a href="?tab=mi-tienda" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'mi-tienda' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'mi-tienda' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'mi-tienda' ? '600' : '400'; ?>; transition: all 0.2s;">
+                🏪 Mi Tienda
+            </a>
+            <?php endif; ?>
             <?php endif; ?>
             <?php if ($isAdmin): ?>
-            <a href="?tab=usuarios" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'usuarios' ? '#C8102E' : '#64748b'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'usuarios' ? '#C8102E' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'usuarios' ? '600' : '400'; ?>;">
+            <a href="?tab=usuarios" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'usuarios' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'usuarios' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'usuarios' ? '600' : '400'; ?>; transition: all 0.2s;">
                 👥 Usuarios
             </a>
             <?php endif; ?>
@@ -510,16 +677,42 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 
                 <div class="form-group">
                     <label for="tipo">Tipo de Usuario *</label>
-                    <select id="tipo" name="tipo" required>
+                    <select id="tipo" name="tipo" required onchange="toggleNombreTienda()">
                         <option value="tienda">Tienda</option>
                         <option value="admin">Administrador</option>
                     </select>
                     <small>El tipo de usuario determina los permisos en el sistema</small>
                 </div>
                 
+                <div class="form-group" id="nombre-tienda-group" style="display: block;">
+                    <label for="nombre_tienda">Nombre de la Tienda</label>
+                    <input type="text" id="nombre_tienda" name="nombre_tienda" 
+                           placeholder="Ej: Mi Tienda (opcional, se genera automáticamente si no se especifica)">
+                    <small>Opcional. Si no se especifica, se usará el nombre de usuario. La URL será: /slug-generado</small>
+                </div>
+                
                 <button type="submit" class="btn btn-primary">
                     ➕ Crear Usuario
                 </button>
+                
+                <script>
+                function toggleNombreTienda() {
+                    const tipo = document.getElementById('tipo').value;
+                    const grupo = document.getElementById('nombre-tienda-group');
+                    const input = document.getElementById('nombre_tienda');
+                    
+                    if (tipo === 'tienda') {
+                        grupo.style.display = 'block';
+                        input.removeAttribute('disabled');
+                    } else {
+                        grupo.style.display = 'none';
+                        input.setAttribute('disabled', 'disabled');
+                        input.value = '';
+                    }
+                }
+                // Ejecutar al cargar la página
+                toggleNombreTienda();
+                </script>
             </form>
         </section>
 
@@ -572,6 +765,78 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <?php endif; ?>
                 </tbody>
             </table>
+        </section>
+        <?php elseif ($tab_activa === 'mi-tienda' && !$isAdmin && $tiendaId): ?>
+        
+        <!-- Sección de Administración de Tienda -->
+        <section class="formulario-producto">
+            <h2>🏪 Administrar Mi Tienda</h2>
+            <form method="POST">
+                <input type="hidden" name="accion" value="actualizar_tienda">
+                
+                <div class="form-group">
+                    <label for="nombre">Nombre de la Tienda *</label>
+                    <input type="text" id="nombre" name="nombre" required 
+                           value="<?php echo htmlspecialchars($tiendaActual['nombre'] ?? ''); ?>"
+                           placeholder="Ej: Mi Tienda">
+                    <small>Este es el nombre que verán los visitantes en tu tienda</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="slug">URL de la Tienda (Slug) *</label>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
+                        <span style="color: #737373;">vendotodo.com/</span>
+                        <input type="text" id="slug" name="slug" required 
+                               value="<?php echo htmlspecialchars($tiendaActual['slug'] ?? ''); ?>"
+                               pattern="[a-z0-9-]+"
+                               style="flex: 1;"
+                               placeholder="mi-tienda">
+                    </div>
+                    <small style="margin-top: 8px; display: block;">Solo letras minúsculas, números y guiones. Tu tienda será accesible en: <strong>vendotodo.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? 'slug'); ?></strong></small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="descripcion">Descripción</label>
+                    <textarea id="descripcion" name="descripcion" rows="4" 
+                              placeholder="Describe brevemente tu tienda (opcional)"><?php echo htmlspecialchars($tiendaActual['descripcion'] ?? ''); ?></textarea>
+                    <small>Esta descripción aparecerá en la página pública de tu tienda</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    💾 Guardar Cambios
+                </button>
+            </form>
+        </section>
+        
+        <section class="lista-productos" style="margin-top: 40px;">
+            <h2>Información de la Tienda</h2>
+            <div style="background: white; padding: 30px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                <div style="margin-bottom: 20px;">
+                    <strong style="color: #737373; display: block; margin-bottom: 5px;">URL de tu tienda:</strong>
+                    <a href="<?php echo '/' . htmlspecialchars($tiendaActual['slug'] ?? ''); ?>" target="_blank" 
+                       style="color: #000000; text-decoration: none; font-size: 1.1em; font-weight: 600;">
+                        vendotodo.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? ''); ?>
+                        <svg style="width: 16px; height: 16px; display: inline-block; margin-left: 6px; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                    </a>
+                    <small style="color: #737373; display: block; margin-top: 8px;">Haz clic para ver tu tienda pública</small>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <strong style="color: #737373; display: block; margin-bottom: 5px;">Estado:</strong>
+                    <span style="padding: 6px 12px; border-radius: 6px; font-size: 0.9em; font-weight: 500; background: <?php echo ($tiendaActual['activa'] ?? 1) ? '#000000' : '#737373'; ?>; color: white;">
+                        <?php echo ($tiendaActual['activa'] ?? 1) ? '✓ Activa' : '✗ Inactiva'; ?>
+                    </span>
+                </div>
+                <div>
+                    <strong style="color: #737373; display: block; margin-bottom: 5px;">Fecha de creación:</strong>
+                    <span style="color: #000000;">
+                        <?php echo date('d/m/Y H:i', strtotime($tiendaActual['fecha_creacion'] ?? 'now')); ?>
+                    </span>
+                </div>
+            </div>
         </section>
         <?php endif; ?>
     </main>

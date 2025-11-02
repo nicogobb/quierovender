@@ -194,7 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
             
             <div class="back-link">
-                <a href="index">← Volver al sitio</a>
+                <a href="/">← Volver al sitio</a>
             </div>
         </div>
     </div>
