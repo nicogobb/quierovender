@@ -3,7 +3,7 @@
  * Script para crear nuevos usuarios
  * Ejecutar desde línea de comandos o navegador (proteger en producción)
  */
-require_once 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 // Solo permitir ejecución desde CLI o con clave especial para web
 $allowWeb = false; // Cambiar a true si quieres usar desde navegador

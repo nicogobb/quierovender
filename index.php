@@ -1,5 +1,5 @@
 <?php
-require_once 'config.php';
+require_once 'config/config.php';
 
 // Obtener todos los productos
 $pdo = getDBConnection();
@@ -37,7 +37,7 @@ function getColorEstado($estado) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Monitos a Dinamarca 🇩🇰</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
 </head>
 <body>
@@ -122,7 +122,7 @@ function getColorEstado($estado) {
                     <div class="producto" data-estado="<?php echo $producto['estado']; ?>">
                         <div class="producto-imagen">
                             <?php if ($producto['imagen']): ?>
-                                <img src="imagenes/<?php echo htmlspecialchars($producto['imagen']); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
+                                <img src="assets/images/<?php echo htmlspecialchars($producto['imagen']); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
                             <?php else: ?>
                                 <div class="sin-imagen">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -171,7 +171,7 @@ function getColorEstado($estado) {
         </div>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="assets/js/script.js"></script>
 </body>
 </html>
 

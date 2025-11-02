@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once 'config/auth.php';
 
 // Requerir que el usuario esté logueado
 requireLogin();
@@ -103,7 +103,7 @@ if (isset($_GET['editar'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administración - Venta de Artículos</title>
-    <link rel="stylesheet" href="admin-style.css">
+    <link rel="stylesheet" href="assets/css/admin-style.css">
 </head>
 <body>
     <header>
@@ -188,7 +188,7 @@ if (isset($_GET['editar'])) {
                            placeholder="ej: sofa.jpg"
                            value="<?php echo htmlspecialchars($producto_editar['imagen'] ?? ''); ?>">
                     <small>
-                        📁 Coloca las imágenes físicamente en la carpeta <strong>imagenes/</strong> de tu proyecto,<br>
+                        📁 Coloca las imágenes físicamente en la carpeta <strong>assets/images/</strong> de tu proyecto,<br>
                         luego ingresa aquí solo el nombre del archivo (ej: "sofa.jpg" o "mesa-comedor.png")
                     </small>
                 </div>

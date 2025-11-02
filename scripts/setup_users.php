@@ -3,7 +3,7 @@
  * Script para crear la tabla de usuarios automáticamente
  * Ejecuta este archivo desde el navegador una vez para crear la tabla
  */
-require_once 'config.php';
+require_once __DIR__ . '/../config/config.php';
 
 try {
     $pdo = getDBConnection();
@@ -47,7 +47,7 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Configuración - Crear Tabla Usuarios</title>
-    <link rel="stylesheet" href="admin-style.css">
+    <link rel="stylesheet" href="../assets/css/admin-style.css">
     <style>
         .setup-container {
             display: flex;

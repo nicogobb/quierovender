@@ -15,17 +15,17 @@ Sistema simple en PHP para gestionar y mostrar productos en venta antes de mudar
 
 ### 1. Base de datos
 
-Ejecuta el archivo `schema.sql` en tu servidor MySQL para crear la base de datos y la tabla:
+Ejecuta el archivo `sql/schema.sql` en tu servidor MySQL para crear la base de datos y la tabla:
 
 ```bash
-mysql -u root -p < schema.sql
+mysql -u root -p < sql/schema.sql
 ```
 
 O importa el archivo desde phpMyAdmin o tu herramienta preferida.
 
 ### 2. Configuración
 
-Edita el archivo `config.php` con tus credenciales de base de datos:
+Edita el archivo `config/config.php` con tus credenciales de base de datos:
 
 ```php
 define('DB_HOST', 'localhost');
@@ -61,13 +61,13 @@ El panel de administración ahora usa un sistema de login seguro con usuarios al
 
 **Para crear usuarios adicionales:**
 ```bash
-php create_user.php <username> <password> [nombre] [email]
+php scripts/create_user.php <username> <password> [nombre] [email]
 ```
-Ejemplo: `php create_user.php juan juan123 "Juan Pérez" juan@email.com`
+Ejemplo: `php scripts/create_user.php juan juan123 "Juan Pérez" juan@email.com`
 
 ### 4. Imágenes (opcional)
 
-Crea una carpeta `imagenes/` en la raíz del proyecto para subir las fotos de los productos. Luego, cuando agregues un producto, especifica el nombre del archivo en el campo "imagen".
+Coloca las imágenes de los productos en la carpeta `assets/images/`. Luego, cuando agregues un producto desde el panel de administración, especifica el nombre del archivo en el campo "imagen".
 
 ## Uso
 
@@ -83,19 +83,28 @@ Muestra todos los productos con sus estados y permite filtrarlos.
 ## Estructura de archivos
 
 ```
-denmark/
-├── index.php          # Página principal
-├── admin.php          # Panel de administración
-├── login.php          # Página de inicio de sesión
-├── logout.php         # Cerrar sesión
-├── auth.php           # Sistema de autenticación
-├── create_user.php    # Script para crear usuarios
-├── config.php         # Configuración de base de datos
-├── schema.sql         # Esquema de base de datos
-├── style.css          # Estilos de la página principal
-├── admin-style.css    # Estilos del panel de administración
-├── script.js          # JavaScript para filtros
-└── imagenes/          # Carpeta para imágenes
+vendotodo/
+├── index.php              # Página principal
+├── admin.php              # Panel de administración
+├── login.php              # Página de inicio de sesión
+├── logout.php             # Cerrar sesión
+├── config/                # Configuración y autenticación
+│   ├── config.php         # Configuración de base de datos
+│   └── auth.php           # Sistema de autenticación
+├── assets/                # Recursos estáticos
+│   ├── css/
+│   │   ├── style.css      # Estilos de la página principal
+│   │   └── admin-style.css # Estilos del panel de administración
+│   ├── js/
+│   │   └── script.js      # JavaScript para filtros
+│   └── images/            # Imágenes de productos
+├── sql/                   # Scripts de base de datos
+│   ├── schema.sql         # Esquema completo de la base de datos
+│   └── add_users_table.sql # Script para agregar tabla de usuarios
+├── scripts/               # Scripts de utilidad
+│   ├── create_user.php    # Script para crear usuarios
+│   └── setup_users.php    # Script para configurar usuarios
+└── README.md              # Este archivo
 ```
 
 ## Próximas mejoras posibles
