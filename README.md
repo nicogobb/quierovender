@@ -19,12 +19,18 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Filtros por estado
 - ✅ Estadísticas de productos por tienda
 - ✅ Edición y eliminación de productos
+- ✅ Subida de imágenes para productos (JPG, PNG, GIF, WebP)
+- ✅ Vista previa de imágenes al subir
+- ✅ Reemplazo y eliminación de imágenes
+- ✅ Validación de tamaño (máximo 5MB)
 
 ### Gestión de Tiendas
 - ✅ Edición de nombre y descripción de la tienda
 - ✅ Personalización del slug (URL única)
 - ✅ Validación de slugs únicos
 - ✅ Activar/desactivar tiendas
+- ✅ Gestión de datos de contacto (nombre, email, teléfono)
+- ✅ Actualización de información personal desde el panel
 
 ### Interfaz de Usuario
 - ✅ Landing page moderna y profesional
@@ -33,6 +39,9 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Diseño responsive y minimalista
 - ✅ URLs limpias (sin extensiones .php)
 - ✅ Página 404 personalizada para tiendas no encontradas
+- ✅ Botones de contacto directo (WhatsApp y Email) en productos
+- ✅ Mensajes pre-rellenados con información del producto
+- ✅ Contacto solo disponible para productos "disponibles"
 
 ## 🚀 Instalación
 
@@ -88,6 +97,17 @@ Consulta el archivo `HOSTING.md` para instrucciones detalladas de despliegue en 
 
 **Nota:** Las URLs funcionan sin extensión `.php`. El archivo `router.php` (desarrollo) o `.htaccess` (Apache) manejan las rutas limpias.
 
+### 5. Configuración de Imágenes
+
+El sistema almacena las imágenes de productos en `assets/images/`. Este directorio está configurado en `.gitignore` para evitar subir imágenes al repositorio, pero mantiene la estructura del directorio con `.gitkeep`.
+
+Asegúrate de que el directorio tenga permisos de escritura:
+```bash
+chmod 755 assets/images
+```
+
+**Nota sobre imágenes:** Las imágenes de productos se almacenan con nombres únicos generados automáticamente para evitar conflictos. Al eliminar un producto, su imagen asociada también se elimina del servidor.
+
 ## 🔐 Usuarios por Defecto
 
 ### Administrador
@@ -109,13 +129,19 @@ Consulta el archivo `HOSTING.md` para instrucciones detalladas de despliegue en 
 Página de presentación de la plataforma que explica el servicio y permite a usuarios crear sus propias tiendas.
 
 ### Páginas de Tienda (`/[slug-tienda]`)
-Cada tienda tiene su propia URL pública accesible mediante su slug único. Los visitantes pueden ver los productos de esa tienda específica.
+Cada tienda tiene su propia URL pública accesible mediante su slug único. Los visitantes pueden:
+- Ver los productos de esa tienda específica
+- Ver imágenes de los productos (si están disponibles)
+- Contactar directamente al vendedor mediante botones de WhatsApp o Email
+- Los botones de contacto solo aparecen para productos con estado "disponible"
+- Los mensajes de contacto vienen pre-rellenados con los detalles del producto
 
 ### Panel de Administración (`/admin`)
 
 #### Para Administradores:
 - **Pestaña Usuarios:**
   - Crear nuevos usuarios (admin o tienda)
+  - Asignar nombre completo al crear usuarios
   - Ver lista de usuarios
   - Resetear contraseñas
   - Asignar tipo de usuario
@@ -123,6 +149,8 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
 #### Para Usuarios Tipo Tienda:
 - **Pestaña Productos:**
   - Crear, editar y eliminar productos
+  - Subir imágenes para productos (con vista previa)
+  - Reemplazar o eliminar imágenes existentes
   - Cambiar estado de productos (disponible/reservado/vendido)
   - Filtrar productos por estado
   
@@ -131,6 +159,11 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
   - Cambiar el slug (URL única)
   - Actualizar descripción
   - Ver información y URL de la tienda
+  - Actualizar datos de contacto:
+    - Nombre completo
+    - Correo electrónico
+    - Teléfono (para WhatsApp)
+  - Los datos de contacto aparecen como botones en los productos disponibles
 
 ### Sistema de URLs
 
@@ -154,8 +187,9 @@ vendotodo/
 ├── 404-tienda.php        # Página 404 personalizada para tiendas no encontradas
 ├── router.php            # Router para PHP built-in server (desarrollo)
 ├── .htaccess             # Configuración de URLs limpias para Apache
+├── .gitignore            # Archivos ignorados por Git (incluye imágenes de productos)
 ├── config/               
-│   ├── config.php        # Configuración de base de datos y funciones
+│   ├── config.php        # Configuración de base de datos y funciones (incluye subida de imágenes)
 │   └── auth.php          # Sistema de autenticación
 ├── assets/                # Recursos estáticos
 │   ├── css/
@@ -164,7 +198,7 @@ vendotodo/
 │   │   └── admin-style.css # Estilos del panel de administración
 │   ├── js/
 │   │   └── script.js     # JavaScript para filtros
-│   └── images/           # Imágenes de productos
+│   └── images/           # Imágenes de productos (excluido de Git)
 ├── sql/
 │   └── schema.sql        # Esquema completo de la base de datos
 ├── scripts/              # Scripts de utilidad
@@ -179,7 +213,11 @@ vendotodo/
 ### Tabla: `usuarios`
 - Almacena usuarios del sistema (admin y tienda)
 - Tipos: `admin`, `tienda`
+- Campos: `id`, `username`, `password`, `nombre`, `email`, `telefono`, `tipo`, `activo`, `fecha_creacion`, `ultimo_acceso`
 - Relación uno-a-uno con `tiendas` para usuarios tipo tienda
+- `nombre`: Nombre completo del usuario
+- `telefono`: Teléfono para contacto (usado para WhatsApp)
+- `email`: Correo electrónico para contacto
 
 ### Tabla: `tiendas`
 - Almacena información de cada tienda
@@ -189,8 +227,10 @@ vendotodo/
 ### Tabla: `productos`
 - Almacena productos de cada tienda
 - Estados: `disponible`, `reservado`, `vendido`
+- Campos: `id`, `tienda_id`, `nombre`, `descripcion`, `precio`, `estado`, `imagen`, `fecha_creacion`, `fecha_actualizacion`
 - Relación con `tiendas` mediante `tienda_id`
 - Cada producto pertenece a una única tienda
+- `imagen`: Nombre del archivo de imagen almacenado en `assets/images/`
 
 ## 🔧 Scripts de Utilidad
 
@@ -234,19 +274,27 @@ El sistema utiliza un diseño minimalista y moderno:
 - Protección contra acceso no autorizado
 - Validación de slugs únicos
 - Sanitización de inputs
+- Validación de tipos de archivo para imágenes (solo JPG, PNG, GIF, WebP)
+- Validación de tamaño de archivos (máximo 5MB)
+- Nombres de archivos únicos para prevenir sobrescritura
+- Validación de emails únicos
 
 ## 📝 Próximas Mejoras Posibles
 
-- [ ] Subida de imágenes desde el panel
+- [x] Subida de imágenes desde el panel ✅
+- [x] Sistema de contactos/consultas por producto ✅
 - [ ] Cambio de contraseña desde el panel
 - [ ] Búsqueda de productos
 - [ ] Galería de imágenes múltiples por producto
-- [ ] Sistema de contactos/consultas por producto
 - [ ] Categorías de productos
 - [ ] Estadísticas avanzadas
 - [ ] Sistema de notificaciones
 - [ ] Exportar productos a PDF
 - [ ] API REST para integraciones
+- [ ] Sistema de favoritos
+- [ ] Compartir productos en redes sociales
+- [ ] Vista previa mejorada de productos
+- [ ] Sistema de reseñas/valoraciones
 
 ## 📄 Licencia
 

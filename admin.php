@@ -700,25 +700,29 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <label for="imagen">Imagen del producto (opcional)</label>
                     
                     <?php if ($producto_editar && !empty($producto_editar['imagen'])): ?>
-                    <div style="margin-bottom: 15px; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px solid #e5e5e5;">
-                        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-                            <img src="assets/images/<?php echo htmlspecialchars($producto_editar['imagen']); ?>" 
-                                 alt="Imagen actual" 
-                                 style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5;">
-                            <div>
-                                <strong style="display: block; margin-bottom: 5px;">Imagen actual:</strong>
-                                <span style="color: #737373; font-size: 0.9em;"><?php echo htmlspecialchars($producto_editar['imagen']); ?></span>
+                    <div style="margin-bottom: 15px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #e5e5e5;">
+                        <div style="display: flex; align-items: flex-start; gap: 20px; margin-bottom: 15px;">
+                            <div style="flex-shrink: 0;">
+                                <img src="assets/images/<?php echo htmlspecialchars($producto_editar['imagen']); ?>" 
+                                     alt="Imagen actual" 
+                                     style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
+                            </div>
+                            <div style="flex: 1; min-width: 0;">
+                                <strong style="display: block; margin-bottom: 8px; color: #000000; font-size: 0.95em;">Imagen actual</strong>
+                                <span style="color: #737373; font-size: 0.85em; word-break: break-all; display: block;"><?php echo htmlspecialchars($producto_editar['imagen']); ?></span>
                             </div>
                         </div>
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em; color: #737373;">
-                            <input type="checkbox" name="eliminar_imagen" value="1" style="cursor: pointer;">
-                            <span>Eliminar imagen actual</span>
-                        </label>
+                        <div style="border-top: 1px solid #e5e5e5; padding-top: 15px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em; color: #737373;">
+                                <input type="checkbox" name="eliminar_imagen" value="1" style="cursor: pointer; width: 16px; height: 16px;">
+                                <span>Eliminar imagen actual</span>
+                            </label>
+                        </div>
                     </div>
                     <?php endif; ?>
                     
-                    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp">
-                    <small>
+                    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" style="width: 100%; padding: 10px; border: 2px solid #e5e5e5; border-radius: 8px; background: white; font-size: 0.95em; cursor: pointer;">
+                    <small style="display: block; margin-top: 8px; color: #737373; font-size: 0.85em;">
                         Formatos permitidos: JPG, PNG, GIF, WebP | Tamaño máximo: 5MB
                         <?php if (!$producto_editar || empty($producto_editar['imagen'])): ?>
                         <br>Opcional: Puedes agregar una imagen para que tu producto se vea más atractivo
@@ -726,8 +730,9 @@ if (isset($_GET['editar']) && !$isAdmin) {
                         <br>Deja vacío para mantener la imagen actual, o selecciona una nueva para reemplazarla
                         <?php endif; ?>
                     </small>
-                    <div id="preview-imagen" style="margin-top: 15px; display: none;">
-                        <img id="preview-img" src="" alt="Vista previa" style="max-width: 200px; max-height: 200px; border-radius: 8px; border: 1px solid #e5e5e5;">
+                    <div id="preview-imagen" style="margin-top: 15px; display: none; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px solid #e5e5e5;">
+                        <strong style="display: block; margin-bottom: 10px; color: #000000; font-size: 0.9em;">Vista previa:</strong>
+                        <img id="preview-img" src="" alt="Vista previa" style="max-width: 200px; max-height: 200px; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
                     </div>
                 </div>
                 
