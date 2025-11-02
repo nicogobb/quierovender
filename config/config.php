@@ -140,6 +140,70 @@ function crearTiendaParaUsuario($pdo, $usuarioId, $nombreTienda = null) {
 }
 
 /**
+ * Sube una imagen de producto al servidor
+ * @param array $file Array $_FILES con la información del archivo
+ * @param string $imagenActual Nombre de la imagen actual (si existe, para reemplazarla)
+ * @return string|false Nombre del archivo guardado o false en caso de error
+ */
+function subirImagenProducto($file, $imagenActual = null) {
+    // Validar que se haya subido un archivo
+    if (!isset($file) || $file['error'] !== UPLOAD_ERR_OK) {
+        return false;
+    }
+    
+    // Validar tipo de archivo permitido
+    $tiposPermitidos = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    $tipoArchivo = $file['type'];
+    
+    if (!in_array($tipoArchivo, $tiposPermitidos)) {
+        return false;
+    }
+    
+    // Validar tamaño (máximo 5MB)
+    $tamanoMaximo = 5 * 1024 * 1024; // 5MB en bytes
+    if ($file['size'] > $tamanoMaximo) {
+        return false;
+    }
+    
+    // Obtener extensión del archivo
+    $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    
+    // Validar extensión
+    $extensionesPermitidas = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    if (!in_array($extension, $extensionesPermitidas)) {
+        return false;
+    }
+    
+    // Generar nombre único para el archivo
+    $nombreArchivo = uniqid('producto_', true) . '.' . $extension;
+    
+    // Directorio de destino
+    $directorioDestino = __DIR__ . '/../assets/images/';
+    
+    // Crear directorio si no existe
+    if (!file_exists($directorioDestino)) {
+        mkdir($directorioDestino, 0755, true);
+    }
+    
+    // Ruta completa del archivo destino
+    $rutaDestino = $directorioDestino . $nombreArchivo;
+    
+    // Mover el archivo subido
+    if (move_uploaded_file($file['tmp_name'], $rutaDestino)) {
+        // Si había una imagen anterior y es diferente, eliminarla
+        if ($imagenActual && $imagenActual !== $nombreArchivo) {
+            $rutaImagenAnterior = $directorioDestino . $imagenActual;
+            if (file_exists($rutaImagenAnterior)) {
+                @unlink($rutaImagenAnterior);
+            }
+        }
+        return $nombreArchivo;
+    }
+    
+    return false;
+}
+
+/**
  * Envía un email con la contraseña generada al nuevo usuario
  * @param string $email Dirección de correo del usuario
  * @param string $username Nombre de usuario

@@ -52,13 +52,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $descripcion = $_POST['descripcion'] ?? '';
                 $precio = $_POST['precio'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
-                $imagen = $_POST['imagen'] ?? null;
                 
                 // Obtener tienda_id del usuario actual
                 if (!$tiendaId) {
                     $mensaje = 'No tienes una tienda asignada. Contacta al administrador.';
                     $mensaje_tipo = 'error';
                     break;
+                }
+                
+                // Manejar subida de imagen
+                $imagen = null;
+                if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
+                    $imagenSubida = subirImagenProducto($_FILES['imagen']);
+                    if ($imagenSubida) {
+                        $imagen = $imagenSubida;
+                    } else {
+                        $mensaje = 'Error al subir la imagen. Verifica que sea JPG, PNG, GIF o WebP y que no exceda 5MB';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
                 }
                 
                 $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen, tienda_id) VALUES (?, ?, ?, ?, ?, ?)");
@@ -83,17 +95,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $descripcion = $_POST['descripcion'] ?? '';
                 $precio = $_POST['precio'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
-                $imagen = $_POST['imagen'] ?? null;
                 
                 // Verificar que el producto pertenezca a la tienda del usuario
                 if ($tiendaId) {
-                    $stmtVerificar = $pdo->prepare("SELECT id FROM productos WHERE id = ? AND tienda_id = ?");
+                    $stmtVerificar = $pdo->prepare("SELECT id, imagen FROM productos WHERE id = ? AND tienda_id = ?");
                     $stmtVerificar->execute([$id, $tiendaId]);
-                    if (!$stmtVerificar->fetch()) {
+                    $productoExistente = $stmtVerificar->fetch();
+                    if (!$productoExistente) {
                         $mensaje = 'No tienes permisos para editar este producto';
                         $mensaje_tipo = 'error';
                         break;
                     }
+                } else {
+                    $mensaje = 'No tienes una tienda asignada. Contacta al administrador.';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Manejar subida de imagen
+                $imagen = $productoExistente['imagen']; // Mantener la imagen actual por defecto
+                if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
+                    $imagenSubida = subirImagenProducto($_FILES['imagen'], $imagen);
+                    if ($imagenSubida) {
+                        $imagen = $imagenSubida;
+                    } else {
+                        $mensaje = 'Error al subir la imagen. Verifica que sea JPG, PNG, GIF o WebP y que no exceda 5MB';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                } elseif (isset($_POST['eliminar_imagen']) && $_POST['eliminar_imagen'] === '1') {
+                    // Si se marca eliminar imagen, borrar el archivo y limpiar el campo
+                    if ($imagen) {
+                        $rutaImagen = __DIR__ . '/assets/images/' . $imagen;
+                        if (file_exists($rutaImagen)) {
+                            @unlink($rutaImagen);
+                        }
+                    }
+                    $imagen = null;
                 }
                 
                 $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ? WHERE id = ?");
@@ -115,19 +153,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $id = $_POST['id'] ?? 0;
                 
-                // Verificar que el producto pertenezca a la tienda del usuario
+                // Verificar que el producto pertenezca a la tienda del usuario y obtener imagen
                 if ($tiendaId) {
-                    $stmtVerificar = $pdo->prepare("SELECT id FROM productos WHERE id = ? AND tienda_id = ?");
+                    $stmtVerificar = $pdo->prepare("SELECT id, imagen FROM productos WHERE id = ? AND tienda_id = ?");
                     $stmtVerificar->execute([$id, $tiendaId]);
-                    if (!$stmtVerificar->fetch()) {
+                    $productoEliminar = $stmtVerificar->fetch();
+                    if (!$productoEliminar) {
                         $mensaje = 'No tienes permisos para eliminar este producto';
                         $mensaje_tipo = 'error';
                         break;
                     }
+                    
+                    // Eliminar la imagen del servidor si existe
+                    if (!empty($productoEliminar['imagen'])) {
+                        $rutaImagen = __DIR__ . '/assets/images/' . $productoEliminar['imagen'];
+                        if (file_exists($rutaImagen)) {
+                            @unlink($rutaImagen);
+                        }
+                    }
+                } else {
+                    $mensaje = 'No tienes una tienda asignada. Contacta al administrador.';
+                    $mensaje_tipo = 'error';
+                    break;
                 }
                 
-                $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ?");
-                if ($stmt->execute([$id])) {
+                $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ? AND tienda_id = ?");
+                if ($stmt->execute([$id, $tiendaId])) {
                     header('Location: ' . adminUrl('admin', ['success' => 'deleted']));
                     exit;
                 } else {
@@ -609,7 +660,7 @@ if (isset($_GET['editar']) && !$isAdmin) {
 
         <section class="formulario-producto">
             <h2><?php echo $producto_editar ? 'Editar Producto' : 'Agregar Nuevo Producto'; ?></h2>
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <?php if ($producto_editar): ?>
                     <input type="hidden" name="id" value="<?php echo $producto_editar['id']; ?>">
                     <input type="hidden" name="accion" value="actualizar">
@@ -646,14 +697,38 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
                 
                 <div class="form-group">
-                    <label for="imagen">Nombre del archivo de imagen (opcional)</label>
-                    <input type="text" id="imagen" name="imagen" 
-                           placeholder="ej: sofa.jpg"
-                           value="<?php echo htmlspecialchars($producto_editar['imagen'] ?? ''); ?>">
+                    <label for="imagen">Imagen del producto (opcional)</label>
+                    
+                    <?php if ($producto_editar && !empty($producto_editar['imagen'])): ?>
+                    <div style="margin-bottom: 15px; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px solid #e5e5e5;">
+                        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+                            <img src="assets/images/<?php echo htmlspecialchars($producto_editar['imagen']); ?>" 
+                                 alt="Imagen actual" 
+                                 style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5;">
+                            <div>
+                                <strong style="display: block; margin-bottom: 5px;">Imagen actual:</strong>
+                                <span style="color: #737373; font-size: 0.9em;"><?php echo htmlspecialchars($producto_editar['imagen']); ?></span>
+                            </div>
+                        </div>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em; color: #737373;">
+                            <input type="checkbox" name="eliminar_imagen" value="1" style="cursor: pointer;">
+                            <span>Eliminar imagen actual</span>
+                        </label>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp">
                     <small>
-                        📁 Coloca las imágenes físicamente en la carpeta <strong>assets/images/</strong> de tu proyecto,<br>
-                        luego ingresa aquí solo el nombre del archivo (ej: "sofa.jpg" o "mesa-comedor.png")
+                        Formatos permitidos: JPG, PNG, GIF, WebP | Tamaño máximo: 5MB
+                        <?php if (!$producto_editar || empty($producto_editar['imagen'])): ?>
+                        <br>Opcional: Puedes agregar una imagen para que tu producto se vea más atractivo
+                        <?php else: ?>
+                        <br>Deja vacío para mantener la imagen actual, o selecciona una nueva para reemplazarla
+                        <?php endif; ?>
                     </small>
+                    <div id="preview-imagen" style="margin-top: 15px; display: none;">
+                        <img id="preview-img" src="" alt="Vista previa" style="max-width: 200px; max-height: 200px; border-radius: 8px; border: 1px solid #e5e5e5;">
+                    </div>
                 </div>
                 
                 <button type="submit" class="btn btn-primary">
@@ -664,6 +739,36 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <a href="<?php echo adminUrl(); ?>" class="btn btn-secondary">Cancelar</a>
                 <?php endif; ?>
             </form>
+            
+            <script>
+                // Vista previa de imagen
+                document.getElementById('imagen').addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const previewDiv = document.getElementById('preview-imagen');
+                            const previewImg = document.getElementById('preview-img');
+                            previewImg.src = e.target.result;
+                            previewDiv.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        document.getElementById('preview-imagen').style.display = 'none';
+                    }
+                });
+                
+                // Ocultar preview si se marca eliminar imagen
+                const eliminarCheckbox = document.querySelector('input[name="eliminar_imagen"]');
+                if (eliminarCheckbox) {
+                    eliminarCheckbox.addEventListener('change', function() {
+                        if (this.checked) {
+                            document.getElementById('preview-imagen').style.display = 'none';
+                            document.getElementById('imagen').value = '';
+                        }
+                    });
+                }
+            </script>
         </section>
 
         <section class="lista-productos">
