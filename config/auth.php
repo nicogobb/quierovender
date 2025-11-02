@@ -16,9 +16,47 @@ function getCurrentUser() {
     }
     
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare("SELECT id, username, nombre, email FROM usuarios WHERE id = ? AND activo = 1");
-    $stmt->execute([$_SESSION['user_id']]);
-    return $stmt->fetch();
+    try {
+        $stmt = $pdo->prepare("SELECT id, username, nombre, email, tipo FROM usuarios WHERE id = ? AND activo = 1");
+        $stmt->execute([$_SESSION['user_id']]);
+        $user = $stmt->fetch();
+        
+        // Guardar tipo en sesión si existe
+        if ($user && isset($user['tipo'])) {
+            $_SESSION['user_tipo'] = $user['tipo'];
+        }
+        
+        return $user;
+    } catch (PDOException $e) {
+        // Si la columna tipo no existe aún
+        $stmt = $pdo->prepare("SELECT id, username, nombre, email FROM usuarios WHERE id = ? AND activo = 1");
+        $stmt->execute([$_SESSION['user_id']]);
+        return $stmt->fetch();
+    }
+}
+
+// Verificar si el usuario es administrador
+function isAdmin() {
+    if (!isLoggedIn()) {
+        return false;
+    }
+    
+    // Primero verificar en sesión
+    if (isset($_SESSION['user_tipo']) && $_SESSION['user_tipo'] === 'admin') {
+        return true;
+    }
+    
+    // Si no está en sesión, obtener del usuario actual
+    $user = getCurrentUser();
+    return $user && isset($user['tipo']) && $user['tipo'] === 'admin';
+}
+
+// Requerir que el usuario sea administrador
+function requireAdmin() {
+    if (!isAdmin()) {
+        header('Location: admin.php');
+        exit;
+    }
 }
 
 // Requerir login (redirige si no está logueado)
@@ -32,14 +70,25 @@ function requireLogin() {
 // Iniciar sesión
 function login($username, $password) {
     $pdo = getDBConnection();
-    $stmt = $pdo->prepare("SELECT id, username, password, nombre, activo FROM usuarios WHERE username = ?");
+    // Intentar obtener tipo, si no existe la columna, solo obtener campos básicos
+    $stmt = $pdo->prepare("SELECT id, username, password, nombre, activo, tipo FROM usuarios WHERE username = ?");
     $stmt->execute([$username]);
     $user = $stmt->fetch();
+    
+    // Si no obtuvo tipo, intentar sin el campo tipo (compatibilidad con bases antiguas)
+    if ($user && !isset($user['tipo'])) {
+        // La columna tipo no existe, eso está bien
+    }
     
     if ($user && $user['activo'] == 1 && password_verify($password, $user['password'])) {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
         $_SESSION['nombre'] = $user['nombre'] ?? $user['username'];
+        
+        // Guardar tipo en sesión si existe
+        if (isset($user['tipo'])) {
+            $_SESSION['user_tipo'] = $user['tipo'];
+        }
         
         // Actualizar último acceso
         $stmt = $pdo->prepare("UPDATE usuarios SET ultimo_acceso = NOW() WHERE id = ?");

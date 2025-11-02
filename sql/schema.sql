@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     password VARCHAR(255) NOT NULL,
     nombre VARCHAR(100),
     email VARCHAR(100),
+    tipo ENUM('admin', 'tienda') DEFAULT 'tienda',
     activo TINYINT(1) DEFAULT 1,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ultimo_acceso TIMESTAMP NULL
@@ -31,8 +32,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
 -- Usuario: admin
 -- Contraseña: admin123 (cambiar después del primer login)
 -- Hash generado con password_hash('admin123', PASSWORD_DEFAULT)
-INSERT INTO usuarios (username, password, nombre, email) VALUES
-('admin', '$2y$12$hqAkfElw9gGos9KbMI0H8exIL4Xk0/l2CH0Ni3MIj6Lnm4prv7aWW', 'Administrador', 'admin@ventas.com')
+INSERT INTO usuarios (username, password, nombre, email, tipo) VALUES
+('admin', '$2y$12$hqAkfElw9gGos9KbMI0H8exIL4Xk0/l2CH0Ni3MIj6Lnm4prv7aWW', 'Administrador', 'admin@ventas.com', 'admin')
 ON DUPLICATE KEY UPDATE username=username;
 
 -- Insertar algunos productos de ejemplo

@@ -32,5 +32,100 @@ define('ESTADO_VENDIDO', 'vendido');
 // Clave secreta para acceder al panel de administración
 // Cambia esto por una clave segura y única
 define('ADMIN_KEY', 'dinamarca2024_secreta');
+
+// Configuración de email
+define('EMAIL_FROM_NAME', 'Sistema de Ventas - Dinamarca');
+define('EMAIL_FROM_ADDRESS', 'noreply@ventas-dinamarca.com');
+define('EMAIL_SUBJECT_PREFIX', '[Ventas Dinamarca] ');
+
+/**
+ * Genera una contraseña segura aleatoria
+ * @param int $length Longitud de la contraseña (default: 12)
+ * @return string Contraseña generada
+ */
+function generarPassword($length = 12) {
+    $characters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*';
+    $password = '';
+    $charCount = strlen($characters);
+    
+    for ($i = 0; $i < $length; $i++) {
+        $password .= $characters[random_int(0, $charCount - 1)];
+    }
+    
+    return $password;
+}
+
+/**
+ * Envía un email con la contraseña generada al nuevo usuario
+ * @param string $email Dirección de correo del usuario
+ * @param string $username Nombre de usuario
+ * @param string $password Contraseña generada
+ * @param string $tipo Tipo de usuario (admin o tienda)
+ * @return bool True si el email se envió correctamente
+ */
+function enviarEmailContrasena($email, $username, $password, $tipo) {
+    $nombreTipo = $tipo === 'admin' ? 'Administrador' : 'Tienda';
+    
+    $asunto = EMAIL_SUBJECT_PREFIX . 'Tu cuenta ha sido creada';
+    
+    $mensaje = "
+    <!DOCTYPE html>
+    <html lang='es'>
+    <head>
+        <meta charset='UTF-8'>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #C8102E 0%, #a00d24 100%); color: white; padding: 20px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #f9f9f9; padding: 30px; border: 1px solid #ddd; }
+            .credentials { background: white; padding: 20px; margin: 20px 0; border-left: 4px solid #C8102E; border-radius: 5px; }
+            .password { font-size: 24px; font-weight: bold; color: #C8102E; text-align: center; padding: 10px; background: #fff3cd; border-radius: 5px; margin: 10px 0; }
+            .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+            .warning { background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        </style>
+    </head>
+    <body>
+        <div class='container'>
+            <div class='header'>
+                <h1>🇩🇰 Monitos a Dinamarca</h1>
+                <p>Tu cuenta ha sido creada</p>
+            </div>
+            <div class='content'>
+                <p>Hola,</p>
+                <p>Tu cuenta de <strong>{$nombreTipo}</strong> ha sido creada exitosamente en el sistema de ventas.</p>
+                
+                <div class='credentials'>
+                    <h3>📋 Tus credenciales de acceso:</h3>
+                    <p><strong>Usuario:</strong> {$username}</p>
+                    <p><strong>Contraseña temporal:</strong></p>
+                    <div class='password'>{$password}</div>
+                </div>
+                
+                <div class='warning'>
+                    <strong>⚠️ Importante:</strong> Por seguridad, te recomendamos cambiar esta contraseña después de tu primer inicio de sesión.
+                </div>
+                
+                <p>Puedes acceder al panel de administración usando el enlace de inicio de sesión de tu sistema.</p>
+                
+                <p>Si no solicitaste esta cuenta, por favor contacta al administrador del sistema.</p>
+            </div>
+            <div class='footer'>
+                <p>Este es un correo automático, por favor no respondas a este mensaje.</p>
+                <p>&copy; " . date('Y') . " Sistema de Ventas - Monitos a Dinamarca</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    ";
+    
+    // Headers para email HTML
+    $headers = "MIME-Version: 1.0" . "\r\n";
+    $headers .= "Content-type:text/html;charset=UTF-8" . "\r\n";
+    $headers .= "From: " . EMAIL_FROM_NAME . " <" . EMAIL_FROM_ADDRESS . ">" . "\r\n";
+    $headers .= "Reply-To: " . EMAIL_FROM_ADDRESS . "\r\n";
+    
+    // Intentar enviar el email
+    return @mail($email, $asunto, $mensaje, $headers);
+}
 ?>
 
