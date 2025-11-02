@@ -1,7 +1,7 @@
--- Base de datos para VendoTodo - Plataforma de venta de productos
-CREATE DATABASE IF NOT EXISTS vendotodo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Base de datos para QuieroVender - Plataforma de venta de productos
+CREATE DATABASE IF NOT EXISTS quierovender CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-USE vendotodo;
+USE quierovender;
 
 -- Tabla de usuarios para autenticación
 CREATE TABLE IF NOT EXISTS usuarios (

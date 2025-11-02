@@ -10,7 +10,7 @@ $slug = $_GET['slug'] ?? '';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tienda no encontrada - VendoTodo</title>
+    <title>Tienda no encontrada - QuieroVender</title>
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <style>
@@ -130,7 +130,7 @@ $slug = $_GET['slug'] ?? '';
                             <line x1="16" y1="11" x2="16" y2="17"></line>
                         </svg>
                     </div>
-                    <h1>VendoTodo</h1>
+                    <h1>QuieroVender</h1>
                 </a>
             </div>
         </div>
@@ -161,7 +161,7 @@ $slug = $_GET['slug'] ?? '';
     <footer>
         <div class="container">
             <p style="text-align: center; padding: 60px 0;">
-                &copy; <?php echo date('Y'); ?> VendoTodo. Todos los derechos reservados.
+                &copy; <?php echo date('Y'); ?> QuieroVender. Todos los derechos reservados.
             </p>
         </div>
     </footer>

@@ -15,7 +15,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VendoTodo - Tu tienda personal para vender lo que ya no necesitas</title>
+    <title>QuieroVender - Tu tienda personal para vender lo que ya no necesitas</title>
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/landing.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,14 +27,15 @@ try {
                 <a href="/" class="header-logo">
                     <div class="header-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                            <line x1="12" y1="11" x2="12" y2="17"></line>
-                            <line x1="8" y1="11" x2="8" y2="17"></line>
-                            <line x1="16" y1="11" x2="16" y2="17"></line>
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
                         </svg>
                     </div>
-                    <h1>VendoTodo</h1>
+                    <div class="header-brand">
+                        <h1>QuieroVender</h1>
+                        <span class="header-tagline">Tu tienda personal</span>
+                    </div>
                 </a>
                 <div class="header-actions">
                     <a href="login" class="btn-header btn-header-primary">Iniciar Sesión</a>
@@ -58,11 +59,12 @@ try {
             <div class="container">
                 <h2>¿Cansado de que tus productos se pierdan<br>en grandes plataformas?</h2>
                 <p>
-                    En sitios grandes como MercadoLibre, Facebook Marketplace y otros, es difícil que tus productos sean vistos 
-                    entre millones de anuncios. Además, muchas veces cobran comisiones altas y el proceso puede ser complicado.
+                    En plataformas masivas de venta online, tus productos compiten con millones de anuncios, 
+                    lo que hace difícil que sean vistos por las personas que realmente te conocen. Además, 
+                    muchas veces cobran comisiones altas y el proceso puede ser complicado y impersonal.
                 </p>
                 <p style="margin-top: 30px; font-weight: 600; color: #000000;">
-                    VendoTodo es diferente. Crea tu propia tienda, comparte el enlace directamente con tus conocidos, 
+                    QuieroVender es diferente. Crea tu propia tienda, comparte el enlace directamente con tus conocidos, 
                     amigos y familia, y vende sin complicaciones ni costos ocultos.
                 </p>
             </div>
@@ -70,7 +72,7 @@ try {
 
         <section class="features">
             <div class="container">
-                <h2 style="text-align: center; font-size: 2.5em; margin-bottom: 20px; color: #1e293b;">¿Por qué VendoTodo?</h2>
+                <h2 style="text-align: center; font-size: 2.5em; margin-bottom: 20px; color: #1e293b;">¿Por qué QuieroVender?</h2>
                 <p style="text-align: center; font-size: 1.2em; color: #64748b; margin-bottom: 50px;">
                     La forma más simple de vender tus cosas a quienes realmente conoces
                 </p>
@@ -146,23 +148,23 @@ try {
             <div class="steps">
                 <div class="step">
                     <div class="step-number">1</div>
-                    <h3>Crea tu cuenta</h3>
-                    <p>Regístrate gratis y crea tu tienda personal. Solo necesitas un nombre para tu tienda y tendrás tu URL única.</p>
+                    <h3>Contacta con un administrador</h3>
+                    <p>Comunícate con un administrador para solicitar tu cuenta. Te asignarán una tienda personal con tu URL única (quierovender.com/tu-tienda).</p>
                 </div>
                 <div class="step">
                     <div class="step-number">2</div>
-                    <h3>Agrega tus productos</h3>
-                    <p>Sube fotos, añade descripciones y precios. Gestiona fácilmente el estado de cada producto.</p>
+                    <h3>Accede a tu panel</h3>
+                    <p>Una vez que tengas tu cuenta, inicia sesión en el panel de administración donde podrás gestionar tu tienda y productos.</p>
                 </div>
                 <div class="step">
                     <div class="step-number">3</div>
-                    <h3>Comparte tu tienda</h3>
-                    <p>Comparte el enlace único de tu tienda (vendotodo.com/tu-tienda) con tus conocidos por WhatsApp, email o redes sociales.</p>
+                    <h3>Agrega tus productos</h3>
+                    <p>Sube fotos, añade descripciones y precios. Gestiona fácilmente el estado de cada producto (disponible, reservado, vendido).</p>
                 </div>
                 <div class="step">
                     <div class="step-number">4</div>
-                    <h3>¡Vende!</h3>
-                    <p>Tus contactos verán tus productos de forma clara y directa. Coordina la venta y entrega directamente con ellos.</p>
+                    <h3>Comparte y vende</h3>
+                    <p>Comparte el enlace único de tu tienda con tus conocidos por WhatsApp, email o redes sociales. Coordina la venta directamente con ellos.</p>
                 </div>
             </div>
         </section>
@@ -170,17 +172,14 @@ try {
         <section class="final-cta">
             <div class="container">
                 <h2>¿Listo para empezar?</h2>
-                <p>Crea tu tienda ahora y comienza a vender de forma simple y directa</p>
+                <p>Contacta con un administrador para obtener tu tienda y comienza a vender de forma simple y directa</p>
             </div>
         </section>
     </main>
 
     <footer>
         <div class="container">
-            <p>© <?php echo date('Y'); ?> VendoTodo - Tu tienda personal para vender lo que ya no necesitas</p>
-            <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">
-                Para crear una tienda, contacta con un administrador
-            </p>
+            <p>© <?php echo date('Y'); ?> QuieroVender - Tu tienda personal para vender lo que ya no necesitas</p>
         </div>
     </footer>
 </body>

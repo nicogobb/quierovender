@@ -1,4 +1,4 @@
-# VendoTodo 🛍️
+# QuieroVender 🛍️
 
 Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas online y vender productos de forma simple y directa, compartiendo su tienda con conocidos y familiares.
 
@@ -6,7 +6,7 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 
 ### Multi-tenancy
 - ✅ Cada usuario tipo "tienda" puede crear y administrar su propia tienda
-- ✅ URLs personalizadas mediante slugs únicos (ej: `vendotodo.com/mi-tienda`)
+- ✅ URLs personalizadas mediante slugs únicos (ej: `quierovender.com/mi-tienda`)
 - ✅ Aislamiento completo de productos entre tiendas
 - ✅ Gestión independiente de cada tienda
 
@@ -52,7 +52,7 @@ mysql -u root -p < sql/schema.sql
 O importa el archivo desde phpMyAdmin o tu herramienta preferida.
 
 Esto creará:
-- Base de datos: `vendotodo`
+- Base de datos: `quierovender`
 - Tablas: `usuarios`, `tiendas`, `productos`
 - Usuario administrador por defecto
 - Usuario tipo tienda de ejemplo
@@ -63,7 +63,7 @@ Edita el archivo `config/config.php` con tus credenciales de base de datos:
 
 ```php
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'vendotodo');
+define('DB_NAME', 'quierovender');
 define('DB_USER', 'tu_usuario');
 define('DB_PASS', 'tu_contraseña');
 ```
@@ -258,4 +258,4 @@ Las contribuciones son bienvenidas. Por favor, abre un issue o pull request para
 
 ---
 
-**VendoTodo** - Vende lo que ya no necesitas de forma simple y directa 🛍️
+**QuieroVender** - Vende lo que ya no necesitas de forma simple y directa 🛍️

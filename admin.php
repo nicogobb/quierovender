@@ -176,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 
                 $username = trim($_POST['username'] ?? '');
+                $nombre = trim($_POST['nombre'] ?? '');
                 $email = trim($_POST['email'] ?? '');
                 $tipo = $_POST['tipo'] ?? 'tienda';
                 
@@ -200,8 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         
                         // Crear usuario
                         try {
-                            $stmt = $pdo->prepare("INSERT INTO usuarios (username, password, email, tipo, activo) VALUES (?, ?, ?, ?, 1)");
-                            if ($stmt->execute([$username, $passwordHash, $email, $tipo])) {
+                            $stmt = $pdo->prepare("INSERT INTO usuarios (username, nombre, password, email, tipo, activo) VALUES (?, ?, ?, ?, ?, 1)");
+                            if ($stmt->execute([$username, $nombre ?: null, $passwordHash, $email, $tipo])) {
                                 $nuevoUsuarioId = $pdo->lastInsertId();
                                 
                                 // Si es tipo 'tienda', crear tienda automáticamente
@@ -669,6 +670,14 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
                 
                 <div class="form-group">
+                    <label for="nombre">Nombre completo</label>
+                    <input type="text" id="nombre" name="nombre" 
+                           placeholder="Ej: Juan Pérez"
+                           value="<?php echo htmlspecialchars($_POST['nombre'] ?? ''); ?>">
+                    <small>Nombre completo del usuario (opcional)</small>
+                </div>
+                
+                <div class="form-group">
                     <label for="email">Correo Electrónico *</label>
                     <input type="email" id="email" name="email" required 
                            placeholder="usuario@ejemplo.com">
@@ -682,13 +691,6 @@ if (isset($_GET['editar']) && !$isAdmin) {
                         <option value="admin">Administrador</option>
                     </select>
                     <small>El tipo de usuario determina los permisos en el sistema</small>
-                </div>
-                
-                <div class="form-group" id="nombre-tienda-group" style="display: block;">
-                    <label for="nombre_tienda">Nombre de la Tienda</label>
-                    <input type="text" id="nombre_tienda" name="nombre_tienda" 
-                           placeholder="Ej: Mi Tienda (opcional, se genera automáticamente si no se especifica)">
-                    <small>Opcional. Si no se especifica, se usará el nombre de usuario. La URL será: /slug-generado</small>
                 </div>
                 
                 <button type="submit" class="btn btn-primary">
@@ -785,14 +787,14 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 <div class="form-group">
                     <label for="slug">URL de la Tienda (Slug) *</label>
                     <div style="display: flex; align-items: center; gap: 10px; margin-top: 5px;">
-                        <span style="color: #737373;">vendotodo.com/</span>
+                        <span style="color: #737373;">quierovender.com/</span>
                         <input type="text" id="slug" name="slug" required 
                                value="<?php echo htmlspecialchars($tiendaActual['slug'] ?? ''); ?>"
                                pattern="[a-z0-9-]+"
                                style="flex: 1;"
                                placeholder="mi-tienda">
                     </div>
-                    <small style="margin-top: 8px; display: block;">Solo letras minúsculas, números y guiones. Tu tienda será accesible en: <strong>vendotodo.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? 'slug'); ?></strong></small>
+                    <small style="margin-top: 8px; display: block;">Solo letras minúsculas, números y guiones. Tu tienda será accesible en: <strong>quierovender.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? 'slug'); ?></strong></small>
                 </div>
                 
                 <div class="form-group">
@@ -815,7 +817,7 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <strong style="color: #737373; display: block; margin-bottom: 5px;">URL de tu tienda:</strong>
                     <a href="<?php echo '/' . htmlspecialchars($tiendaActual['slug'] ?? ''); ?>" target="_blank" 
                        style="color: #000000; text-decoration: none; font-size: 1.1em; font-weight: 600;">
-                        vendotodo.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? ''); ?>
+                        quierovender.com/<?php echo htmlspecialchars($tiendaActual['slug'] ?? ''); ?>
                         <svg style="width: 16px; height: 16px; display: inline-block; margin-left: 6px; vertical-align: middle;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                             <polyline points="15 3 21 3 21 9"></polyline>
