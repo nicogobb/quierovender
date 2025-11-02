@@ -54,7 +54,7 @@ function isAdmin() {
 // Requerir que el usuario sea administrador
 function requireAdmin() {
     if (!isAdmin()) {
-        header('Location: admin.php');
+        header('Location: admin');
         exit;
     }
 }
@@ -62,7 +62,7 @@ function requireAdmin() {
 // Requerir login (redirige si no está logueado)
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: login.php');
+        header('Location: login');
         exit;
     }
 }
@@ -103,7 +103,7 @@ function login($username, $password) {
 // Cerrar sesión
 function logout() {
     session_destroy();
-    header('Location: login.php');
+    header('Location: login');
     exit;
 }
 ?>

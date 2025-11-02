@@ -10,7 +10,7 @@ $currentUser = getCurrentUser();
 $isAdmin = isAdmin();
 
 // Función helper para generar URLs del admin
-function adminUrl($path = 'admin.php', $params = []) {
+function adminUrl($path = 'admin', $params = []) {
     return $path . ($params ? '?' . http_build_query($params) : '');
 }
 
@@ -24,6 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['accion'])) {
         switch ($_POST['accion']) {
             case 'crear':
+                // Solo usuarios tipo tienda pueden crear productos
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar productos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 $nombre = $_POST['nombre'] ?? '';
                 $descripcion = $_POST['descripcion'] ?? '';
                 $precio = $_POST['precio'] ?? 0;
@@ -32,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen) VALUES (?, ?, ?, ?, ?)");
                 if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen])) {
-                    header('Location: ' . adminUrl('admin.php', ['success' => 'created']));
+                    header('Location: ' . adminUrl('admin', ['success' => 'created']));
                     exit;
                 } else {
                     $mensaje = 'Error al crear el producto';
@@ -41,6 +47,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
                 
             case 'actualizar':
+                // Solo usuarios tipo tienda pueden actualizar productos
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar productos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 $id = $_POST['id'] ?? 0;
                 $nombre = $_POST['nombre'] ?? '';
                 $descripcion = $_POST['descripcion'] ?? '';
@@ -50,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ? WHERE id = ?");
                 if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $id])) {
-                    header('Location: ' . adminUrl('admin.php', ['success' => 'updated']));
+                    header('Location: ' . adminUrl('admin', ['success' => 'updated']));
                     exit;
                 } else {
                     $mensaje = 'Error al actualizar el producto';
@@ -59,10 +71,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
                 
             case 'eliminar':
+                // Solo usuarios tipo tienda pueden eliminar productos
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar productos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 $id = $_POST['id'] ?? 0;
                 $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ?");
                 if ($stmt->execute([$id])) {
-                    header('Location: ' . adminUrl('admin.php', ['success' => 'deleted']));
+                    header('Location: ' . adminUrl('admin', ['success' => 'deleted']));
                     exit;
                 } else {
                     $mensaje = 'Error al eliminar el producto';
@@ -71,11 +89,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
                 
             case 'cambiar_estado':
+                // Solo usuarios tipo tienda pueden cambiar estados de productos
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar productos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 $id = $_POST['id'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
                 $stmt = $pdo->prepare("UPDATE productos SET estado = ? WHERE id = ?");
                 if ($stmt->execute([$estado, $id])) {
-                    header('Location: ' . adminUrl('admin.php', ['success' => 'status_changed']));
+                    header('Location: ' . adminUrl('admin', ['success' => 'status_changed']));
                     exit;
                 } else {
                     $mensaje = 'Error al actualizar el estado';
@@ -126,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $_SESSION['user_username_temp'] = $username;
                                 
                                 // Siempre redirigir para mostrar la contraseña
-                                header('Location: ' . adminUrl('admin.php', ['success' => 'user_created', 'tab' => 'usuarios']));
+                                header('Location: ' . adminUrl('admin', ['success' => 'user_created', 'tab' => 'usuarios']));
                                 exit;
                             } else {
                                 $mensaje = 'Error al crear el usuario';
@@ -169,12 +193,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $emailEnviado = enviarEmailContrasena($usuario['email'], $usuario['username'], $nuevaPassword, $usuario['tipo'] ?? 'tienda');
                                 
                                 if ($emailEnviado) {
-                                    header('Location: ' . adminUrl('admin.php', ['success' => 'password_reset', 'tab' => 'usuarios']));
+                                    header('Location: ' . adminUrl('admin', ['success' => 'password_reset', 'tab' => 'usuarios']));
                                 } else {
                                     // Guardar contraseña en sesión si el email falla
                                     $_SESSION['user_password_temp'] = $nuevaPassword;
                                     $_SESSION['user_username_temp'] = $usuario['username'];
-                                    header('Location: ' . adminUrl('admin.php', ['success' => 'password_reset_no_email', 'tab' => 'usuarios']));
+                                    header('Location: ' . adminUrl('admin', ['success' => 'password_reset_no_email', 'tab' => 'usuarios']));
                                 }
                                 exit;
                             } else {
@@ -195,10 +219,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Obtener todos los productos
+// Obtener conexión a la base de datos
 $pdo = getDBConnection();
-$stmt = $pdo->query("SELECT * FROM productos ORDER BY fecha_creacion DESC");
-$productos = $stmt->fetchAll();
+
+// Obtener todos los productos (solo si no es admin)
+$productos = [];
+if (!$isAdmin) {
+    $stmt = $pdo->query("SELECT * FROM productos ORDER BY fecha_creacion DESC");
+    $productos = $stmt->fetchAll();
+}
 
 // Obtener todos los usuarios
 try {
@@ -211,18 +240,28 @@ try {
 }
 
 // Determinar qué pestaña mostrar
-$tab_activa = $_GET['tab'] ?? 'productos';
-
-// Si el usuario no es admin y está intentando acceder a usuarios, redirigir a productos
-if (!$isAdmin && $tab_activa === 'usuarios') {
-    $tab_activa = 'productos';
-    header('Location: ' . adminUrl('admin.php', ['tab' => 'productos']));
-    exit;
+// Admin solo puede ver usuarios, tienda solo puede ver productos
+if ($isAdmin) {
+    $tab_activa = $_GET['tab'] ?? 'usuarios';
+    // Si admin intenta acceder a productos, redirigir a usuarios
+    if ($tab_activa === 'productos') {
+        $tab_activa = 'usuarios';
+        header('Location: ' . adminUrl('admin', ['tab' => 'usuarios']));
+        exit;
+    }
+} else {
+    $tab_activa = $_GET['tab'] ?? 'productos';
+    // Si el usuario no es admin y está intentando acceder a usuarios, redirigir a productos
+    if ($tab_activa === 'usuarios') {
+        $tab_activa = 'productos';
+        header('Location: ' . adminUrl('admin', ['tab' => 'productos']));
+        exit;
+    }
 }
 
-// Obtener producto para editar si existe
+// Obtener producto para editar si existe (solo para usuarios tipo tienda)
 $producto_editar = null;
-if (isset($_GET['editar'])) {
+if (isset($_GET['editar']) && !$isAdmin) {
     $id = $_GET['editar'];
     $stmt = $pdo->prepare("SELECT * FROM productos WHERE id = ?");
     $stmt->execute([$id]);
@@ -253,8 +292,8 @@ if (isset($_GET['editar'])) {
                     </p>
                 </div>
                 <div style="display: flex; gap: 10px;">
-                    <a href="index.php" class="volver">← Volver al sitio</a>
-                    <a href="logout.php" class="volver" style="background: rgba(239, 68, 68, 0.2);">Cerrar Sesión</a>
+                    <a href="index" class="volver">← Volver al sitio</a>
+                    <a href="logout" class="volver" style="background: rgba(239, 68, 68, 0.2);">Cerrar Sesión</a>
                 </div>
             </div>
         </div>
@@ -321,9 +360,11 @@ if (isset($_GET['editar'])) {
 
         <!-- Pestañas de navegación -->
         <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0;">
+            <?php if (!$isAdmin): ?>
             <a href="?tab=productos" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'productos' ? '#C8102E' : '#64748b'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'productos' ? '#C8102E' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'productos' ? '600' : '400'; ?>;">
                 📦 Productos
             </a>
+            <?php endif; ?>
             <?php if ($isAdmin): ?>
             <a href="?tab=usuarios" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'usuarios' ? '#C8102E' : '#64748b'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'usuarios' ? '#C8102E' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'usuarios' ? '600' : '400'; ?>;">
                 👥 Usuarios
@@ -431,7 +472,7 @@ if (isset($_GET['editar'])) {
                                             <option value="vendido" <?php echo $producto['estado'] === 'vendido' ? 'selected' : ''; ?>>Vendido</option>
                                         </select>
                                     </form>
-                                    <a href="<?php echo adminUrl('admin.php', ['editar' => $producto['id']]); ?>" class="btn-small btn-edit">Editar</a>
+                                    <a href="<?php echo adminUrl('admin', ['editar' => $producto['id']]); ?>" class="btn-small btn-edit">Editar</a>
                                     <form method="POST" style="display:inline;" onsubmit="return confirm('¿Estás seguro de eliminar este producto?');">
                                         <input type="hidden" name="accion" value="eliminar">
                                         <input type="hidden" name="id" value="<?php echo $producto['id']; ?>">

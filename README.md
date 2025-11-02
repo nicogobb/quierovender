@@ -47,14 +47,16 @@ Asegúrate de tener un servidor web (Apache/Nginx) con PHP y MySQL configurados.
 Si usas PHP built-in server:
 
 ```bash
-php -S localhost:8000
+php -S localhost:8000 router.php
 ```
 
 Luego accede a:
-- Página principal: `http://localhost:8000/index.php`
-- Panel de administración: `http://localhost:8000/login.php`
+- Página principal: `http://localhost:8000/index` (o `http://localhost:8000/`)
+- Panel de administración: `http://localhost:8000/login`
   - Usuario por defecto: `admin`
   - Contraseña por defecto: `admin123`
+
+**Nota:** Las URLs funcionan sin extensión `.php`. El archivo `router.php` maneja las rutas para que puedas usar `/admin`, `/login`, `/logout`, etc.
 
 **🔒 Sistema de Autenticación:**
 El panel de administración ahora usa un sistema de login seguro con usuarios almacenados en la base de datos. Debes iniciar sesión con un usuario válido para acceder.

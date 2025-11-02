@@ -3,7 +3,7 @@ require_once 'config/auth.php';
 
 // Si ya está logueado, redirigir al admin
 if (isLoggedIn()) {
-    header('Location: admin.php');
+    header('Location: admin');
     exit;
 }
 
@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Por favor completa todos los campos';
     } else {
         if (login($username, $password)) {
-            header('Location: admin.php');
+            header('Location: admin');
             exit;
         } else {
             $error = 'Usuario o contraseña incorrectos';
@@ -194,7 +194,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
             
             <div class="back-link">
-                <a href="index.php">← Volver al sitio</a>
+                <a href="index">← Volver al sitio</a>
             </div>
         </div>
     </div>

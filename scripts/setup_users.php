@@ -116,13 +116,13 @@ try {
                     <small style="color: #ef4444;">⚠️ Cambia la contraseña después del primer login</small>
                 </div>
                 
-                <a href="login.php" class="btn">Ir al Login</a>
+                <a href="../login" class="btn">Ir al Login</a>
             <?php else: ?>
                 <a href="setup_users.php" class="btn">Intentar Nuevamente</a>
             <?php endif; ?>
             
             <div style="margin-top: 30px;">
-                <a href="index.php" style="color: #64748b; text-decoration: none;">← Volver al inicio</a>
+                <a href="../index" style="color: #64748b; text-decoration: none;">← Volver al inicio</a>
             </div>
         </div>
     </div>

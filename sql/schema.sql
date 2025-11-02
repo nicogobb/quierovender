@@ -36,6 +36,14 @@ INSERT INTO usuarios (username, password, nombre, email, tipo) VALUES
 ('admin', '$2y$12$hqAkfElw9gGos9KbMI0H8exIL4Xk0/l2CH0Ni3MIj6Lnm4prv7aWW', 'Administrador', 'admin@ventas.com', 'admin')
 ON DUPLICATE KEY UPDATE username=username;
 
+-- Insertar usuario de tienda por defecto
+-- Usuario: tienda
+-- Contraseña: tienda123 (cambiar después del primer login)
+-- Hash generado con password_hash('tienda123', PASSWORD_DEFAULT)
+INSERT INTO usuarios (username, password, nombre, email, tipo) VALUES
+('tienda', '$2y$12$psbi.1gf5sofPCejHFkDVegCyJXk2LB/4oizhEgCsAWkwOorrqeRK', 'Usuario Tienda', 'tienda@ventas.com', 'tienda')
+ON DUPLICATE KEY UPDATE username=username;
+
 -- Insertar algunos productos de ejemplo
 INSERT INTO productos (nombre, descripcion, precio, estado) VALUES
 ('Sofá 3 plazas', 'Sofá cómodo en buen estado, color gris', 15000.00, 'disponible'),
