@@ -178,6 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $username = trim($_POST['username'] ?? '');
                 $nombre = trim($_POST['nombre'] ?? '');
                 $email = trim($_POST['email'] ?? '');
+                $telefono = trim($_POST['telefono'] ?? '');
                 $tipo = $_POST['tipo'] ?? 'tienda';
                 
                 // Validaciones
@@ -201,8 +202,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         
                         // Crear usuario
                         try {
-                            $stmt = $pdo->prepare("INSERT INTO usuarios (username, nombre, password, email, tipo, activo) VALUES (?, ?, ?, ?, ?, 1)");
-                            if ($stmt->execute([$username, $nombre ?: null, $passwordHash, $email, $tipo])) {
+                            $stmt = $pdo->prepare("INSERT INTO usuarios (username, nombre, password, email, telefono, tipo, activo) VALUES (?, ?, ?, ?, ?, ?, 1)");
+                            if ($stmt->execute([$username, $nombre ?: null, $passwordHash, $email, $telefono ?: null, $tipo])) {
                                 $nuevoUsuarioId = $pdo->lastInsertId();
                                 
                                 // Si es tipo 'tienda', crear tienda automáticamente
@@ -286,6 +287,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $mensaje = 'Error: ' . $e->getMessage();
                         $mensaje_tipo = 'error';
                     }
+                }
+                break;
+                
+            case 'actualizar_datos_contacto':
+                // Solo usuarios tipo tienda pueden actualizar sus datos de contacto
+                if ($isAdmin) {
+                    $mensaje = 'Los administradores no pueden gestionar sus datos desde aquí';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                $email = trim($_POST['email'] ?? '');
+                $telefono = trim($_POST['telefono'] ?? '');
+                $nombre = trim($_POST['nombre_usuario'] ?? '');
+                
+                // Validaciones
+                if (empty($email)) {
+                    $mensaje = 'El correo electrónico es obligatorio';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $mensaje = 'El correo electrónico no es válido';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Verificar que el email no esté en uso por otro usuario
+                try {
+                    $stmt = $pdo->prepare("SELECT id FROM usuarios WHERE email = ? AND id != ?");
+                    $stmt->execute([$email, $currentUser['id']]);
+                    if ($stmt->fetch()) {
+                        $mensaje = 'Este correo electrónico ya está en uso por otro usuario';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al verificar el correo: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Actualizar los datos del usuario
+                try {
+                    $stmt = $pdo->prepare("UPDATE usuarios SET nombre = ?, email = ?, telefono = ? WHERE id = ?");
+                    if ($stmt->execute([$nombre ?: null, $email, $telefono ?: null, $currentUser['id']])) {
+                        // Actualizar la sesión con los nuevos datos
+                        $currentUser['nombre'] = $nombre ?: $currentUser['nombre'];
+                        $currentUser['email'] = $email;
+                        $currentUser['telefono'] = $telefono ?: null;
+                        $_SESSION['user'] = $currentUser;
+                        
+                        header('Location: ' . adminUrl('admin', ['success' => 'datos_contacto_updated', 'tab' => 'mi-tienda']));
+                        exit;
+                    } else {
+                        $mensaje = 'Error al actualizar los datos de contacto';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al actualizar los datos: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
                 }
                 break;
                 
@@ -513,6 +576,8 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 }
             } elseif ($success_msg === 'tienda_updated') {
                 echo '<div class="mensaje mensaje-success">✅ Información de la tienda actualizada exitosamente</div>';
+            } elseif ($success_msg === 'datos_contacto_updated') {
+                echo '<div class="mensaje mensaje-success">✅ Datos de contacto actualizados exitosamente</div>';
             }
         }
         if ($mensaje): ?>
@@ -685,6 +750,15 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
                 
                 <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input type="tel" id="telefono" name="telefono" 
+                           placeholder="Ej: +54 9 11 1234-5678"
+                           pattern="[+]?[0-9\s\-()]+"
+                           value="<?php echo htmlspecialchars($_POST['telefono'] ?? ''); ?>">
+                    <small>Teléfono de contacto (opcional). Se mostrará en los productos para que los interesados puedan contactarte.</small>
+                </div>
+                
+                <div class="form-group">
                     <label for="tipo">Tipo de Usuario *</label>
                     <select id="tipo" name="tipo" required onchange="toggleNombreTienda()">
                         <option value="tienda">Tienda</option>
@@ -806,6 +880,44 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 
                 <button type="submit" class="btn btn-primary">
                     💾 Guardar Cambios
+                </button>
+            </form>
+        </section>
+        
+        <!-- Sección de Datos de Contacto -->
+        <section class="formulario-producto" style="margin-top: 40px;">
+            <h2>📞 Mis Datos de Contacto</h2>
+            <p style="color: #737373; margin-bottom: 25px;">Estos datos aparecerán en el botón "Me interesa" de tus productos para que los compradores puedan contactarte.</p>
+            <form method="POST">
+                <input type="hidden" name="accion" value="actualizar_datos_contacto">
+                
+                <div class="form-group">
+                    <label for="nombre_usuario">Nombre completo</label>
+                    <input type="text" id="nombre_usuario" name="nombre_usuario" 
+                           value="<?php echo htmlspecialchars($currentUser['nombre'] ?? ''); ?>"
+                           placeholder="Ej: Juan Pérez">
+                    <small>Tu nombre completo (opcional)</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">Correo Electrónico *</label>
+                    <input type="email" id="email" name="email" required 
+                           value="<?php echo htmlspecialchars($currentUser['email'] ?? ''); ?>"
+                           placeholder="tu@email.com">
+                    <small>Este correo aparecerá en tus productos para que los interesados puedan contactarte</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="telefono">Teléfono</label>
+                    <input type="tel" id="telefono" name="telefono" 
+                           value="<?php echo htmlspecialchars($currentUser['telefono'] ?? ''); ?>"
+                           placeholder="Ej: +54 9 11 1234-5678"
+                           pattern="[+]?[0-9\s\-()]+">
+                    <small>Tu teléfono de contacto (opcional). Aparecerá junto con tu email en los productos</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    💾 Guardar Datos de Contacto
                 </button>
             </form>
         </section>

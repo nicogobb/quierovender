@@ -17,7 +17,7 @@ function getCurrentUser() {
     
     $pdo = getDBConnection();
     try {
-        $stmt = $pdo->prepare("SELECT id, username, nombre, email, tipo FROM usuarios WHERE id = ? AND activo = 1");
+        $stmt = $pdo->prepare("SELECT id, username, nombre, email, telefono, tipo FROM usuarios WHERE id = ? AND activo = 1");
         $stmt->execute([$_SESSION['user_id']]);
         $user = $stmt->fetch();
         
@@ -28,10 +28,16 @@ function getCurrentUser() {
         
         return $user;
     } catch (PDOException $e) {
-        // Si la columna tipo no existe aún
-        $stmt = $pdo->prepare("SELECT id, username, nombre, email FROM usuarios WHERE id = ? AND activo = 1");
-        $stmt->execute([$_SESSION['user_id']]);
-        return $stmt->fetch();
+        // Si alguna columna no existe aún, intentar sin ella
+        try {
+            $stmt = $pdo->prepare("SELECT id, username, nombre, email, tipo FROM usuarios WHERE id = ? AND activo = 1");
+            $stmt->execute([$_SESSION['user_id']]);
+            return $stmt->fetch();
+        } catch (PDOException $e2) {
+            $stmt = $pdo->prepare("SELECT id, username, nombre, email FROM usuarios WHERE id = ? AND activo = 1");
+            $stmt->execute([$_SESSION['user_id']]);
+            return $stmt->fetch();
+        }
     }
 }
 

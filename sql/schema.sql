@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     password VARCHAR(255) NOT NULL,
     nombre VARCHAR(100),
     email VARCHAR(100),
+    telefono VARCHAR(20),
     tipo ENUM('admin', 'tienda') DEFAULT 'tienda',
     activo TINYINT(1) DEFAULT 1,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
