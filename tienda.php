@@ -173,12 +173,38 @@ function getColorEstado($estado) {
                 <p class="sin-productos">No hay productos disponibles por el momento.</p>
             <?php else: ?>
                 <?php foreach ($productos as $producto): ?>
-                    <div class="producto" data-estado="<?php echo $producto['estado']; ?>">
+                    <div class="producto" data-estado="<?php echo $producto['estado']; ?>" data-id="<?php echo $producto['id']; ?>">
                         <div class="producto-imagen">
                             <?php 
-                            $rutaImagen = $producto['imagen'] ? getImagenProducto($producto['imagen']) : false;
-                            if ($rutaImagen): ?>
-                                <img src="<?php echo htmlspecialchars($rutaImagen); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
+                            // Obtener imágenes de la galería
+                            $imagenes_galeria = [];
+                            try {
+                                $stmtImgs = $pdo->prepare("SELECT ruta FROM producto_imagenes WHERE producto_id = ? ORDER BY orden ASC, id ASC");
+                                $stmtImgs->execute([$producto['id']]);
+                                $imagenes_galeria = $stmtImgs->fetchAll();
+                            } catch (Exception $e) {
+                                // Si la tabla no existe aún, continuar
+                            }
+                            
+                            // Si hay imágenes en la galería, usar la primera
+                            if (!empty($imagenes_galeria)) {
+                                $imagenPrincipal = getImagenProducto($imagenes_galeria[0]['ruta']);
+                                $totalImagenes = count($imagenes_galeria);
+                            } else {
+                                // Fallback a imagen legacy
+                                $imagenPrincipal = $producto['imagen'] ? getImagenProducto($producto['imagen']) : false;
+                                $totalImagenes = 0;
+                            }
+                            
+                            if ($imagenPrincipal): ?>
+                                <div class="producto-imagen-container" style="position: relative; cursor: pointer;" onclick="abrirVistaPrevia(<?php echo $producto['id']; ?>)">
+                                    <img src="<?php echo htmlspecialchars($imagenPrincipal); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
+                                    <?php if ($totalImagenes > 1): ?>
+                                    <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600;">
+                                        <?php echo $totalImagenes; ?> imágenes
+                                    </div>
+                                    <?php endif; ?>
+                                </div>
                             <?php else: ?>
                                 <div class="sin-imagen">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -301,6 +327,112 @@ function getColorEstado($estado) {
         .icono-email {
             background: #000000;
             color: white;
+        }
+        
+        .modal-vista-previa {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal-vista-previa.activo {
+            display: flex;
+        }
+        
+        .modal-contenido {
+            background: white;
+            border-radius: 12px;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow: auto;
+            position: relative;
+            width: 100%;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-cerrar {
+            background: none;
+            border: none;
+            font-size: 2em;
+            cursor: pointer;
+            color: #737373;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+        
+        .modal-cerrar:hover {
+            background: #f5f5f5;
+            color: #000000;
+        }
+        
+        .modal-imagenes {
+            display: flex;
+            gap: 15px;
+            padding: 20px;
+            overflow-x: auto;
+        }
+        
+        .modal-imagen-item {
+            flex-shrink: 0;
+            width: 300px;
+            height: 400px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #e5e5e5;
+        }
+        
+        .modal-imagen-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .modal-navegacion {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            border-top: 1px solid #e5e5e5;
+        }
+        
+        .btn-nav {
+            background: #000000;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .btn-nav:hover {
+            background: #2d2d2d;
+        }
+        
+        .btn-nav:disabled {
+            background: #d4d4d4;
+            cursor: not-allowed;
         }
         
         .icono-email:hover {

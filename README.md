@@ -22,11 +22,13 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Estadísticas de productos por tienda
 - ✅ Edición y eliminación de productos
 - ✅ Subida de imágenes para productos (JPG, PNG, GIF, WebP)
+- ✅ **Galería de imágenes múltiples por producto** (sube varias imágenes a la vez)
 - ✅ Vista previa de imágenes al subir
-- ✅ Reemplazo y eliminación de imágenes
-- ✅ Validación de tamaño (máximo 5MB)
+- ✅ Reemplazo y eliminación de imágenes individuales de la galería
+- ✅ Validación de tamaño (máximo 5MB por imagen)
 - ✅ Organización de imágenes por carpeta de tienda (tienda-{id}/)
 - ✅ Creación automática de carpetas por tienda
+- ✅ Vista previa mejorada con modal, zoom y navegación entre imágenes
 
 ### Gestión de Tiendas
 - ✅ Edición de nombre y descripción de la tienda
@@ -41,6 +43,10 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Validación de contraseña actual antes de cambiar
 - ✅ Requisitos mínimos de seguridad para nuevas contraseñas
 - ✅ Confirmación de nueva contraseña
+- ✅ **Recuperación de contraseña por email** (tokens seguros con expiración)
+- ✅ **Autenticación de dos factores (2FA)** con TOTP
+- ✅ Generación de códigos QR para configurar aplicaciones autenticadoras
+- ✅ Compatible con Google Authenticator, Authy, Microsoft Authenticator, etc.
 
 ### Interfaz de Usuario
 - ✅ Landing page moderna y profesional con botones de registro
@@ -56,6 +62,9 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Icono de tienda personalizado en el header
 - ✅ Mensaje centrado cuando no hay productos en la tienda
 - ✅ Sección "Cómo funciona" actualizada para registro público
+- ✅ **Vista previa mejorada de productos** con modal interactivo, zoom y navegación con teclado
+- ✅ **Sistema de notificaciones** con icono en header y dropdown
+- ✅ **Estadísticas avanzadas** con métricas detalladas de ventas e inventario
 
 ## 🚀 Instalación
 
@@ -78,7 +87,8 @@ O importa el archivo desde phpMyAdmin o tu herramienta preferida.
 
 Esto creará:
 - Base de datos: `quierovender`
-- Tablas: `usuarios`, `tiendas`, `productos`
+- Tablas: `usuarios`, `tiendas`, `productos`, `producto_imagenes`, `notificaciones`, `password_reset_tokens`
+- Campos para 2FA en tabla `usuarios` (`two_factor_secret`, `two_factor_enabled`)
 - Usuario administrador por defecto
 - Usuario tipo tienda de ejemplo
 
@@ -178,10 +188,21 @@ Los usuarios pueden crear su cuenta de forma independiente desde una página ded
 - Solo los administradores pueden crear usuarios tipo "admin" desde el panel
 - Diseño consistente con el resto de la plataforma
 
+### Recuperación de Contraseña (`/forgot-password` y `/reset-password`)
+Sistema completo de recuperación de contraseña por email:
+- **Solicitar recuperación**: Ingresar email para recibir enlace de recuperación
+- **Token seguro**: Tokens únicos con expiración de 1 hora
+- **Email con instrucciones**: Enlace directo para restablecer contraseña
+- **Validación de token**: Verificación de validez y expiración
+- **Seguridad**: Mismo mensaje para emails válidos e inválidos (protección contra enumeración)
+
 ### Páginas de Tienda (`/[slug-tienda]`)
 Cada tienda tiene su propia URL pública accesible mediante su slug único. Los visitantes pueden:
 - Ver los productos de esa tienda específica
-- Ver imágenes de los productos (si están disponibles)
+- Ver imágenes de los productos (galería múltiple si está disponible)
+- **Vista previa mejorada**: Hacer clic en imágenes para abrir modal con zoom
+- **Navegación en galería**: Navegar entre múltiples imágenes con botones o teclado (flechas)
+- Ver indicador de cantidad de imágenes cuando hay más de una
 - Contactar directamente al vendedor mediante botones de WhatsApp o Email
 - Los botones de contacto solo aparecen para productos con estado "disponible"
 - Los mensajes de contacto vienen pre-rellenados con los detalles del producto
@@ -199,8 +220,9 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
 #### Para Usuarios Tipo Tienda:
 - **Pestaña Productos:**
   - Crear, editar y eliminar productos
-  - Subir imágenes para productos (con vista previa)
-  - Reemplazar o eliminar imágenes existentes
+  - Subir múltiples imágenes por producto (galería)
+  - Vista previa de todas las imágenes antes de subir
+  - Reemplazar o eliminar imágenes individuales de la galería
   - Cambiar estado de productos (disponible/reservado/vendido)
   - Filtrar productos por estado
   
@@ -215,6 +237,14 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
     - Teléfono (para WhatsApp)
   - Los datos de contacto aparecen como botones en los productos disponibles
 
+- **Pestaña Estadísticas:**
+  - Total de productos (disponibles, reservados, vendidos)
+  - Ingresos por productos vendidos
+  - Valor de productos disponibles y reservados
+  - Precio promedio de productos
+  - Productos creados y vendidos este mes
+  - Métricas visuales con tarjetas informativas
+
 #### Para Todos los Usuarios:
 - **Pestaña Cambiar Contraseña:**
   - Actualizar contraseña de acceso
@@ -222,13 +252,29 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
   - Requisito mínimo de 6 caracteres para nueva contraseña
   - Confirmación de nueva contraseña
 
+- **Pestaña Autenticación 2FA:**
+  - Activar autenticación de dos factores
+  - Escanear código QR con aplicación autenticadora
+  - Ver código secreto para ingreso manual
+  - Desactivar 2FA (requiere verificación con código)
+  - Protección adicional de seguridad para la cuenta
+
+- **Sistema de Notificaciones:**
+  - Icono de notificaciones en el header con contador
+  - Dropdown con lista de notificaciones
+  - Notificaciones automáticas para eventos importantes
+  - Marcado como leído al hacer clic
+  - Diferentes tipos: info, success, warning, error
+
 ### Sistema de URLs
 
 El sistema soporta URLs limpias:
 - `/` → Landing page
 - `/index` → Landing page
 - `/register` → Página de registro público
-- `/login` → Página de login
+- `/login` → Página de login (con soporte para 2FA)
+- `/forgot-password` → Solicitar recuperación de contraseña
+- `/reset-password?token=...` → Restablecer contraseña con token
 - `/admin` → Panel de administración
 - `/logout` → Cerrar sesión
 - `/[slug-tienda]` → Página pública de la tienda
@@ -240,8 +286,10 @@ vendotodo/
 ├── index.php              # Landing page de la plataforma
 ├── tienda.php            # Página pública de cada tienda
 ├── admin.php             # Panel de administración
-├── login.php             # Página de inicio de sesión
+├── login.php             # Página de inicio de sesión (con soporte 2FA)
 ├── register.php          # Página de registro público
+├── forgot-password.php   # Solicitar recuperación de contraseña
+├── reset-password.php    # Restablecer contraseña con token
 ├── logout.php            # Cerrar sesión
 ├── 404-tienda.php        # Página 404 personalizada para tiendas no encontradas
 ├── router.php            # Router para PHP built-in server (desarrollo)
@@ -289,7 +337,36 @@ vendotodo/
 - Campos: `id`, `tienda_id`, `nombre`, `descripcion`, `precio`, `estado`, `imagen`, `fecha_creacion`, `fecha_actualizacion`
 - Relación con `tiendas` mediante `tienda_id`
 - Cada producto pertenece a una única tienda
-- `imagen`: Ruta relativa del archivo de imagen (ej: `tienda-1/producto_xxx.jpg`) almacenado en `assets/images/`
+- `imagen`: Ruta relativa del archivo de imagen legacy (ej: `tienda-1/producto_xxx.jpg`) almacenado en `assets/images/`
+
+### Tabla: `producto_imagenes`
+- Almacena múltiples imágenes por producto (galería)
+- Campos: `id`, `producto_id`, `ruta`, `orden`, `fecha_creacion`
+- Relación con `productos` mediante `producto_id` (ON DELETE CASCADE)
+- `ruta`: Ruta relativa de la imagen (ej: `tienda-1/producto_xxx.jpg`)
+- `orden`: Orden de visualización de las imágenes
+- Permite múltiples imágenes por producto con orden personalizado
+
+### Tabla: `notificaciones`
+- Sistema de notificaciones para usuarios
+- Campos: `id`, `usuario_id`, `titulo`, `mensaje`, `tipo`, `leida`, `fecha_creacion`
+- Relación con `usuarios` mediante `usuario_id` (ON DELETE CASCADE)
+- `tipo`: ENUM('info', 'success', 'warning', 'error')
+- `leida`: Boolean para marcar como leída/no leída
+- Notificaciones automáticas para eventos del sistema
+
+### Tabla: `password_reset_tokens`
+- Tokens para recuperación de contraseña
+- Campos: `id`, `usuario_id`, `token`, `expira`, `usado`, `fecha_creacion`
+- Relación con `usuarios` mediante `usuario_id` (ON DELETE CASCADE)
+- `token`: Token único de 64 caracteres hexadecimales
+- `expira`: Fecha de expiración (default: 1 hora)
+- `usado`: Boolean para invalidar tokens usados
+- Un solo token válido por usuario a la vez
+
+### Campos adicionales en `usuarios`
+- `two_factor_secret`: Secreto base32 para TOTP (2FA)
+- `two_factor_enabled`: Boolean para indicar si 2FA está activado
 
 ## 🔧 Scripts de Utilidad
 
@@ -340,6 +417,11 @@ El sistema utiliza un diseño minimalista y moderno:
 - Validación de tamaño de archivos (máximo 5MB)
 - Nombres de archivos únicos para prevenir sobrescritura
 - Validación de emails únicos
+- **Autenticación de dos factores (2FA)** con TOTP
+- **Tokens de recuperación seguros** con expiración y uso único
+- **Protección contra enumeración** en recuperación de contraseña
+- Validación de códigos 2FA con ventana de tiempo
+- Hash seguro en tokens (bin2hex + random_bytes)
 
 ## 📝 Próximas Mejoras Posibles
 
@@ -349,12 +431,18 @@ El sistema utiliza un diseño minimalista y moderno:
 - [x] Organización de imágenes por carpeta de tienda ✅
 - [x] Sistema de registro público ✅
 - [x] Creación automática de tienda al registrarse ✅
-- [ ] Galería de imágenes múltiples por producto
-- [ ] Estadísticas avanzadas
-- [ ] Sistema de notificaciones
-- [ ] Vista previa mejorada de productos
-- [ ] Recuperación de contraseña por email
-- [ ] Autenticación de dos factores (2FA)
+- [x] Galería de imágenes múltiples por producto ✅
+- [x] Estadísticas avanzadas ✅
+- [x] Sistema de notificaciones ✅
+- [x] Vista previa mejorada de productos ✅
+- [x] Recuperación de contraseña por email ✅
+- [x] Autenticación de dos factores (2FA) ✅
+- [ ] Categorías de productos
+- [ ] Sistema de reseñas/valoraciones
+- [ ] Exportar productos a PDF
+- [ ] API REST para integraciones
+- [ ] Sistema de favoritos
+- [ ] Compartir productos en redes sociales
 
 ## 📄 Licencia
 

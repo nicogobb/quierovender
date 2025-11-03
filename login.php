@@ -13,14 +13,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
     
-    if (empty($username) || empty($password)) {
-        $error = 'Por favor completa todos los campos';
-    } else {
-        if (login($username, $password)) {
-            header('Location: admin');
-            exit;
+    $code2FA = $_POST['code_2fa'] ?? '';
+    
+    if (isset($_SESSION['login_pending']) && $_SESSION['login_pending']) {
+        // Verificar código 2FA
+        if (empty($code2FA)) {
+            $error = 'Por favor ingresa el código de autenticación';
         } else {
-            $error = 'Usuario o contraseña incorrectos';
+            if (verificar2FA($code2FA)) {
+                header('Location: admin');
+                exit;
+            } else {
+                $error = 'Código de autenticación incorrecto';
+            }
+        }
+    } else {
+        // Login normal
+        if (empty($username) || empty($password)) {
+            $error = 'Por favor completa todos los campos';
+        } else {
+            $result = login($username, $password);
+            if ($result === true) {
+                header('Location: admin');
+                exit;
+            } elseif ($result === '2FA_REQUIRED') {
+                // Redirigir a la misma página para mostrar formulario 2FA
+                header('Location: login?2fa=required');
+                exit;
+            } else {
+                $error = 'Usuario o contraseña incorrectos';
+            }
         }
     }
 }
@@ -177,21 +199,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             <?php endif; ?>
             
-            <form method="POST">
-                <div class="form-group">
-                    <label for="username">Usuario</label>
-                    <input type="text" id="username" name="username" required autofocus 
-                           placeholder="Ingresa tu usuario" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
-                </div>
-                
-                <div class="form-group">
-                    <label for="password">Contraseña</label>
-                    <input type="password" id="password" name="password" required 
-                           placeholder="Ingresa tu contraseña">
-                </div>
-                
-                <button type="submit" class="btn-login">Iniciar Sesión</button>
-            </form>
+            <?php if (isset($_SESSION['login_pending']) && $_SESSION['login_pending']): ?>
+                <!-- Formulario 2FA -->
+                <form method="POST">
+                    <div class="form-group">
+                        <label for="code_2fa">Código de Autenticación</label>
+                        <input type="text" id="code_2fa" name="code_2fa" required autofocus 
+                               placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+                               style="text-align: center; font-size: 1.5em; letter-spacing: 0.2em;">
+                        <small style="color: #64748b; margin-top: 10px; display: block;">
+                            Ingresa el código de 6 dígitos de tu aplicación autenticadora
+                        </small>
+                    </div>
+                    <button type="submit" class="btn-login">Verificar y Continuar</button>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <a href="login" style="color: #737373; text-decoration: none; font-size: 0.9em;">← Volver al login</a>
+                    </div>
+                </form>
+            <?php else: ?>
+                <!-- Formulario Login Normal -->
+                <form method="POST">
+                    <div class="form-group">
+                        <label for="username">Usuario</label>
+                        <input type="text" id="username" name="username" required autofocus 
+                               placeholder="Ingresa tu usuario" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Contraseña</label>
+                        <input type="password" id="password" name="password" required 
+                               placeholder="Ingresa tu contraseña">
+                    </div>
+                    
+                    <button type="submit" class="btn-login">Iniciar Sesión</button>
+                    
+                    <div style="text-align: center; margin-top: 20px;">
+                        <a href="forgot-password" style="color: #737373; text-decoration: none; font-size: 0.9em;">¿Olvidaste tu contraseña?</a>
+                    </div>
+                </form>
+            <?php endif; ?>
             
             <div class="back-link">
                 <a href="/">← Volver al sitio</a>

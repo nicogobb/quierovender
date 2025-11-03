@@ -1,4 +1,9 @@
 <?php
+// Activar output buffering para evitar errores de headers
+if (!ob_get_level()) {
+    ob_start();
+}
+
 require_once 'config/auth.php';
 
 // Requerir que el usuario esté logueado
@@ -60,21 +65,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
                 
-                // Manejar subida de imagen
+                // Manejar subida de imagen (compatibilidad con imagen única)
                 $imagen = null;
                 if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
                     $imagenSubida = subirImagenProducto($_FILES['imagen'], $tiendaId);
                     if ($imagenSubida) {
                         $imagen = $imagenSubida;
-                    } else {
-                        $mensaje = 'Error al subir la imagen. Verifica que sea JPG, PNG, GIF o WebP y que no exceda 5MB';
-                        $mensaje_tipo = 'error';
-                        break;
                     }
                 }
                 
                 $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen, tienda_id) VALUES (?, ?, ?, ?, ?, ?)");
                 if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $tiendaId])) {
+                    $productoId = $pdo->lastInsertId();
+                    
+                    // Manejar subida de múltiples imágenes
+                    if (isset($_FILES['imagenes']) && !empty($_FILES['imagenes']['name'][0])) {
+                        $imagenesSubidas = subirImagenesProducto($_FILES['imagenes'], $tiendaId, $productoId);
+                        if (!empty($imagenesSubidas)) {
+                            guardarImagenesProducto($pdo, $productoId, $imagenesSubidas);
+                            // Crear notificación
+                            crearNotificacion($pdo, $currentUser['id'], 'Producto creado', "Se creó el producto '{$nombre}' con " . count($imagenesSubidas) . " imagen(es)", 'success');
+                        }
+                    } else {
+                        crearNotificacion($pdo, $currentUser['id'], 'Producto creado', "Se creó el producto '{$nombre}'", 'success');
+                    }
+                    
                     header('Location: ' . adminUrl('admin', ['success' => 'created']));
                     exit;
                 } else {
@@ -112,27 +127,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
                 
-                // Manejar subida de imagen
+                // Manejar subida de imagen (compatibilidad legacy)
                 $imagen = $productoExistente['imagen']; // Mantener la imagen actual por defecto
                 if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
                     $imagenSubida = subirImagenProducto($_FILES['imagen'], $tiendaId, $imagen);
                     if ($imagenSubida) {
                         $imagen = $imagenSubida;
-                    } else {
-                        $mensaje = 'Error al subir la imagen. Verifica que sea JPG, PNG, GIF o WebP y que no exceda 5MB';
-                        $mensaje_tipo = 'error';
-                        break;
                     }
                 } elseif (isset($_POST['eliminar_imagen']) && $_POST['eliminar_imagen'] === '1') {
-                    // Si se marca eliminar imagen, borrar el archivo y limpiar el campo
                     if ($imagen) {
                         eliminarImagenProducto($imagen);
                     }
                     $imagen = null;
                 }
                 
+                // Manejar subida de múltiples imágenes nuevas
+                if (isset($_FILES['imagenes']) && !empty($_FILES['imagenes']['name'][0])) {
+                    $imagenesSubidas = subirImagenesProducto($_FILES['imagenes'], $tiendaId, $id);
+                    if (!empty($imagenesSubidas)) {
+                        guardarImagenesProducto($pdo, $id, $imagenesSubidas);
+                    }
+                }
+                
                 $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ? WHERE id = ?");
                 if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $id])) {
+                    crearNotificacion($pdo, $currentUser['id'], 'Producto actualizado', "Se actualizó el producto '{$nombre}'", 'success');
                     header('Location: ' . adminUrl('admin', ['success' => 'updated']));
                     exit;
                 } else {
@@ -536,7 +555,204 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $mensaje_tipo = 'error';
                 }
                 break;
+                
+            case 'eliminar_imagen_galeria':
+                if (!$tiendaId) {
+                    $mensaje = 'No tienes permisos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                $imagenId = intval($_POST['imagen_id'] ?? 0);
+                if ($imagenId > 0) {
+                    // Verificar que la imagen pertenezca a un producto de la tienda
+                    $stmt = $pdo->prepare("SELECT pi.id FROM producto_imagenes pi 
+                                           JOIN productos p ON pi.producto_id = p.id 
+                                           WHERE pi.id = ? AND p.tienda_id = ?");
+                    $stmt->execute([$imagenId, $tiendaId]);
+                    if ($stmt->fetch()) {
+                        if (eliminarImagenGaleria($pdo, $imagenId)) {
+                            $mensaje = 'Imagen eliminada correctamente';
+                            $mensaje_tipo = 'success';
+                        } else {
+                            $mensaje = 'Error al eliminar la imagen';
+                            $mensaje_tipo = 'error';
+                        }
+                    } else {
+                        $mensaje = 'No tienes permisos para eliminar esta imagen';
+                        $mensaje_tipo = 'error';
+                    }
+                }
+                break;
+                
+            case 'marcar_notificacion_leida':
+                $notificacionId = intval($_POST['notificacion_id'] ?? 0);
+                if ($notificacionId > 0) {
+                    marcarNotificacionLeida($pdo, $notificacionId, $currentUser['id']);
+                }
+                exit; // Solo retornar, no mostrar mensaje
+                
+            case 'solicitar_recuperacion':
+                $email = trim($_POST['email'] ?? '');
+                if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $mensaje = 'Email inválido';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Buscar usuario por email
+                $stmt = $pdo->prepare("SELECT id, username FROM usuarios WHERE email = ?");
+                $stmt->execute([$email]);
+                $usuario = $stmt->fetch();
+                
+                if ($usuario) {
+                    $token = generarTokenRecuperacion($pdo, $usuario['id']);
+                    if ($token) {
+                        @enviarEmailRecuperacion($email, $token);
+                        $mensaje = 'Si el email existe, recibirás instrucciones para recuperar tu contraseña';
+                        $mensaje_tipo = 'success';
+                    } else {
+                        $mensaje = 'Error al generar el token de recuperación';
+                        $mensaje_tipo = 'error';
+                    }
+                } else {
+                    // Por seguridad, mostrar el mismo mensaje
+                    $mensaje = 'Si el email existe, recibirás instrucciones para recuperar tu contraseña';
+                    $mensaje_tipo = 'success';
+                }
+                break;
+                
+            case 'activar_2fa':
+                try {
+                    // Verificar que las columnas existan
+                    $stmt = $pdo->query("SHOW COLUMNS FROM usuarios LIKE 'two_factor_secret'");
+                    if ($stmt->rowCount() == 0) {
+                        // Las columnas no existen, intentar crearlas
+                        try {
+                            $pdo->exec("ALTER TABLE usuarios ADD COLUMN two_factor_secret VARCHAR(255) NULL");
+                            $pdo->exec("ALTER TABLE usuarios ADD COLUMN two_factor_enabled TINYINT(1) DEFAULT 0");
+                        } catch (PDOException $alterError) {
+                            $mensaje = 'Las columnas de 2FA no existen. Por favor ejecuta la actualización del schema.sql: ' . $alterError->getMessage();
+                            $mensaje_tipo = 'error';
+                            break;
+                        }
+                    }
+                    
+                    $secret = generarSecret2FA();
+                    if (!$secret) {
+                        $mensaje = 'Error al generar el secreto 2FA';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                    
+                    $stmt = $pdo->prepare("UPDATE usuarios SET two_factor_secret = ?, two_factor_enabled = 0 WHERE id = ?");
+                    if ($stmt->execute([$secret, $currentUser['id']])) {
+                        $_SESSION['2fa_secret_temp'] = $secret;
+                        ob_clean(); // Limpiar output buffer antes del redirect
+                        header('Location: ' . adminUrl('admin', ['tab' => '2fa', 'setup' => '1']));
+                        exit;
+                    } else {
+                        $mensaje = 'Error al actualizar el usuario';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al activar 2FA: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                    error_log("Error 2FA: " . $e->getMessage());
+                }
+                break;
+                
+            case 'confirmar_2fa':
+                $secret = $_POST['secret'] ?? '';
+                $codigo = trim($_POST['codigo_verificacion'] ?? '');
+                
+                if (empty($secret) || empty($codigo)) {
+                    $mensaje = 'Por favor completa todos los campos';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (!verificarCodigoTOTP($secret, $codigo)) {
+                    $mensaje = 'Código de verificación incorrecto. Asegúrate de ingresar el código actual de tu aplicación.';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                try {
+                    $stmt = $pdo->prepare("UPDATE usuarios SET two_factor_secret = ?, two_factor_enabled = 1 WHERE id = ?");
+                    if ($stmt->execute([$secret, $currentUser['id']])) {
+                        unset($_SESSION['2fa_secret_temp']);
+                        crearNotificacion($pdo, $currentUser['id'], '2FA Activado', 'Se activó la autenticación de dos factores en tu cuenta', 'success');
+                        ob_clean(); // Limpiar output buffer antes del redirect
+                        header('Location: ' . adminUrl('admin', ['success' => '2fa_activated', 'tab' => '2fa']));
+                        exit;
+                    } else {
+                        $mensaje = 'Error al activar 2FA';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al activar 2FA: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                    error_log("Error confirmar 2FA: " . $e->getMessage());
+                }
+                break;
+                
+            case 'desactivar_2fa':
+                try {
+                    $codigo = trim($_POST['codigo_verificacion'] ?? '');
+                    if (empty($codigo)) {
+                        $mensaje = 'Debes ingresar el código de verificación';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                    
+                    // Verificar código antes de desactivar
+                    $stmt = $pdo->prepare("SELECT two_factor_secret FROM usuarios WHERE id = ?");
+                    $stmt->execute([$currentUser['id']]);
+                    $user = $stmt->fetch();
+                    
+                    if ($user && !empty($user['two_factor_secret'])) {
+                        if (verificarCodigoTOTP($user['two_factor_secret'], $codigo)) {
+                            $stmt = $pdo->prepare("UPDATE usuarios SET two_factor_secret = NULL, two_factor_enabled = 0 WHERE id = ?");
+                            $stmt->execute([$currentUser['id']]);
+                            crearNotificacion($pdo, $currentUser['id'], '2FA Desactivado', 'Se desactivó la autenticación de dos factores en tu cuenta', 'info');
+                            $mensaje = '2FA desactivado correctamente';
+                            $mensaje_tipo = 'success';
+                        } else {
+                            $mensaje = 'Código de verificación incorrecto';
+                            $mensaje_tipo = 'error';
+                        }
+                    } else {
+                        $mensaje = 'No tienes 2FA activado';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al desactivar 2FA: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                    error_log("Error desactivar 2FA: " . $e->getMessage());
+                }
+                break;
         }
+    }
+}
+
+// Obtener notificaciones del usuario
+$notificaciones = [];
+$notificacionesNoLeidas = 0;
+try {
+    $notificaciones = obtenerNotificaciones($pdo, $currentUser['id'], false);
+    $notificacionesNoLeidas = count(obtenerNotificaciones($pdo, $currentUser['id'], true));
+} catch (Exception $e) {
+    // Si la tabla no existe aún, continuar sin notificaciones
+}
+
+// Obtener estadísticas avanzadas (solo para usuarios tienda)
+$estadisticas = null;
+if (!$isAdmin && $tiendaId) {
+    try {
+        $estadisticas = obtenerEstadisticasAvanzadas($pdo, $tiendaId);
+    } catch (Exception $e) {
+        // Si hay error, continuar sin estadísticas
     }
 }
 
@@ -628,6 +844,39 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
             </div>
             <div class="header-admin-actions">
+                <?php if ($notificacionesNoLeidas > 0): ?>
+                <div class="notificaciones-icon" style="position: relative; z-index: 1001;">
+                    <button id="btn-notificaciones" type="button" style="background: none; border: none; cursor: pointer; padding: 8px; position: relative; display: flex; align-items: center; justify-content: center; outline: none;" onfocus="this.style.outline='2px solid rgba(255,255,255,0.5)'" onblur="this.style.outline='none'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 24px; height: 24px; color: white; pointer-events: none;">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span style="position: absolute; top: 2px; right: 2px; background: #dc2626; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; display: flex; align-items: center; justify-content: center; font-weight: bold; pointer-events: none; z-index: 1;"><?php echo $notificacionesNoLeidas; ?></span>
+                    </button>
+                    <div id="notificaciones-dropdown" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 10px; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); min-width: 300px; max-width: 400px; z-index: 10000; max-height: 400px; overflow-y: auto;">
+                        <div style="padding: 15px; border-bottom: 1px solid #e5e5e5; font-weight: 600; color: #000000; font-size: 1.1em;">Notificaciones</div>
+                        <div id="notificaciones-lista">
+                            <?php foreach ($notificaciones as $notif): ?>
+                            <div class="notificacion-item" style="padding: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; <?php echo $notif['leida'] ? '' : 'background: #f8fafc;'; ?>" data-id="<?php echo $notif['id']; ?>">
+                                <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px;">
+                                    <div style="flex: 1;">
+                                        <strong style="display: block; margin-bottom: 5px; color: #000000;"><?php echo htmlspecialchars($notif['titulo']); ?></strong>
+                                        <p style="margin: 0; color: #737373; font-size: 0.9em;"><?php echo htmlspecialchars($notif['mensaje']); ?></p>
+                                        <small style="color: #94a3b8; font-size: 0.8em;"><?php echo date('d/m/Y H:i', strtotime($notif['fecha_creacion'])); ?></small>
+                                    </div>
+                                    <?php if (!$notif['leida']): ?>
+                                    <span style="width: 8px; height: 8px; background: #000000; border-radius: 50%; display: block; flex-shrink: 0; margin-top: 5px;"></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                            <?php if (empty($notificaciones)): ?>
+                            <div style="padding: 30px; text-align: center; color: #94a3b8;">No hay notificaciones</div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
                 <a href="/" class="volver">← Volver al sitio</a>
                 <a href="logout" class="volver logout">Cerrar Sesión</a>
             </div>
@@ -691,6 +940,8 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 echo '<div class="mensaje mensaje-success">✅ Datos de contacto actualizados exitosamente</div>';
             } elseif ($success_msg === 'password_changed') {
                 echo '<div class="mensaje mensaje-success">✅ Contraseña actualizada exitosamente</div>';
+            } elseif ($success_msg === '2fa_activated') {
+                echo '<div class="mensaje mensaje-success">✅ Autenticación 2FA activada exitosamente</div>';
             }
         }
         if ($mensaje): ?>
@@ -709,6 +960,9 @@ if (isset($_GET['editar']) && !$isAdmin) {
             <a href="?tab=mi-tienda" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'mi-tienda' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'mi-tienda' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'mi-tienda' ? '600' : '400'; ?>; transition: all 0.2s;">
                 🏪 Mi Tienda
             </a>
+            <a href="?tab=estadisticas" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'estadisticas' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'estadisticas' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'estadisticas' ? '600' : '400'; ?>; transition: all 0.2s;">
+                📊 Estadísticas
+            </a>
             <?php endif; ?>
             <?php endif; ?>
             <?php if ($isAdmin): ?>
@@ -718,6 +972,9 @@ if (isset($_GET['editar']) && !$isAdmin) {
             <?php endif; ?>
             <a href="?tab=cambiar-password" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'cambiar-password' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'cambiar-password' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'cambiar-password' ? '600' : '400'; ?>; transition: all 0.2s;">
                 🔒 Cambiar Contraseña
+            </a>
+            <a href="?tab=2fa" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === '2fa' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === '2fa' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === '2fa' ? '600' : '400'; ?>; transition: all 0.2s;">
+                🔐 Autenticación 2FA
             </a>
         </div>
 
@@ -762,46 +1019,55 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
                 
                 <div class="form-group">
-                    <label for="imagen">Imagen del producto (opcional)</label>
+                    <label for="imagenes">Imágenes del producto (opcional)</label>
+                    <p style="color: #737373; font-size: 0.9em; margin-bottom: 10px;">Puedes subir múltiples imágenes para crear una galería</p>
                     
-                    <?php if ($producto_editar && !empty($producto_editar['imagen'])): ?>
-                    <div style="margin-bottom: 15px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #e5e5e5;">
-                        <div style="display: flex; align-items: flex-start; gap: 20px; margin-bottom: 15px;">
-                            <div style="flex-shrink: 0;">
-                                <?php 
-                                $rutaImagen = getImagenProducto($producto_editar['imagen']);
-                                if ($rutaImagen): ?>
-                                <img src="<?php echo htmlspecialchars($rutaImagen); ?>" 
-                                     alt="Imagen actual" 
-                                     style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
+                    <?php if ($producto_editar && !empty($imagenes_producto)): ?>
+                    <div style="margin-bottom: 20px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #e5e5e5;">
+                        <strong style="display: block; margin-bottom: 15px; color: #000000;">Imágenes actuales de la galería:</strong>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px;">
+                            <?php foreach ($imagenes_producto as $img): ?>
+                            <div style="position: relative;">
+                                <?php $rutaImg = getImagenProducto($img['ruta']); if ($rutaImg): ?>
+                                <img src="<?php echo htmlspecialchars($rutaImg); ?>" 
+                                     alt="Imagen <?php echo $img['orden'] + 1; ?>" 
+                                     style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
+                                <button type="button" class="eliminar-imagen-btn" data-imagen-id="<?php echo $img['id']; ?>" 
+                                        style="position: absolute; top: 5px; right: 5px; background: #dc2626; color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold;" title="Eliminar imagen">
+                                    ×
+                                </button>
                                 <?php endif; ?>
                             </div>
-                            <div style="flex: 1; min-width: 0;">
-                                <strong style="display: block; margin-bottom: 8px; color: #000000; font-size: 0.95em;">Imagen actual</strong>
-                                <span style="color: #737373; font-size: 0.85em; word-break: break-all; display: block;"><?php echo htmlspecialchars($producto_editar['imagen']); ?></span>
-                            </div>
-                        </div>
-                        <div style="border-top: 1px solid #e5e5e5; padding-top: 15px;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em; color: #737373;">
-                                <input type="checkbox" name="eliminar_imagen" value="1" style="cursor: pointer; width: 16px; height: 16px;">
-                                <span>Eliminar imagen actual</span>
-                            </label>
+                            <?php endforeach; ?>
                         </div>
                     </div>
                     <?php endif; ?>
                     
-                    <input type="file" id="imagen" name="imagen" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" style="width: 100%; padding: 10px; border: 2px solid #e5e5e5; border-radius: 8px; background: white; font-size: 0.95em; cursor: pointer;">
-                    <small style="display: block; margin-top: 8px; color: #737373; font-size: 0.85em;">
-                        Formatos permitidos: JPG, PNG, GIF, WebP | Tamaño máximo: 5MB
-                        <?php if (!$producto_editar || empty($producto_editar['imagen'])): ?>
-                        <br>Opcional: Puedes agregar una imagen para que tu producto se vea más atractivo
-                        <?php else: ?>
-                        <br>Deja vacío para mantener la imagen actual, o selecciona una nueva para reemplazarla
+                    <?php if ($producto_editar && !empty($producto_editar['imagen'])): ?>
+                    <div style="margin-bottom: 15px; padding: 15px; background: #fff3cd; border-radius: 8px; border: 1px solid #ffc107;">
+                        <strong style="display: block; margin-bottom: 8px; color: #856404;">Imagen principal (legacy)</strong>
+                        <?php 
+                        $rutaImagen = getImagenProducto($producto_editar['imagen']);
+                        if ($rutaImagen): ?>
+                        <img src="<?php echo htmlspecialchars($rutaImagen); ?>" 
+                             alt="Imagen actual" 
+                             style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5; display: block; margin-top: 10px;">
                         <?php endif; ?>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em; color: #856404; margin-top: 10px;">
+                            <input type="checkbox" name="eliminar_imagen" value="1" style="cursor: pointer;">
+                            <span>Eliminar imagen principal</span>
+                        </label>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <input type="file" id="imagenes" name="imagenes[]" multiple accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" style="width: 100%; padding: 10px; border: 2px solid #e5e5e5; border-radius: 8px; background: white; font-size: 0.95em; cursor: pointer;">
+                    <small style="display: block; margin-top: 8px; color: #737373; font-size: 0.85em;">
+                        Formatos permitidos: JPG, PNG, GIF, WebP | Tamaño máximo por imagen: 5MB
+                        <br>Puedes seleccionar múltiples imágenes a la vez (Ctrl+Click o Cmd+Click)
                     </small>
-                    <div id="preview-imagen" style="margin-top: 15px; display: none; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px solid #e5e5e5;">
+                    <div id="preview-imagenes" style="margin-top: 15px; display: none; padding: 15px; background: #fafafa; border-radius: 8px; border: 1px solid #e5e5e5;">
                         <strong style="display: block; margin-bottom: 10px; color: #000000; font-size: 0.9em;">Vista previa:</strong>
-                        <img id="preview-img" src="" alt="Vista previa" style="max-width: 200px; max-height: 200px; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
+                        <div id="preview-imagenes-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px;"></div>
                     </div>
                 </div>
                 
@@ -815,33 +1081,56 @@ if (isset($_GET['editar']) && !$isAdmin) {
             </form>
             
             <script>
-                // Vista previa de imagen
-                document.getElementById('imagen').addEventListener('change', function(e) {
-                    const file = e.target.files[0];
-                    if (file) {
-                        const reader = new FileReader();
-                        reader.onload = function(e) {
-                            const previewDiv = document.getElementById('preview-imagen');
-                            const previewImg = document.getElementById('preview-img');
-                            previewImg.src = e.target.result;
+                // Vista previa de múltiples imágenes
+                const inputImagenes = document.getElementById('imagenes');
+                if (inputImagenes) {
+                    inputImagenes.addEventListener('change', function(e) {
+                        const files = Array.from(e.target.files);
+                        const previewDiv = document.getElementById('preview-imagenes');
+                        const previewGrid = document.getElementById('preview-imagenes-grid');
+                        
+                        previewGrid.innerHTML = '';
+                        
+                        if (files.length > 0) {
                             previewDiv.style.display = 'block';
-                        };
-                        reader.readAsDataURL(file);
-                    } else {
-                        document.getElementById('preview-imagen').style.display = 'none';
-                    }
-                });
-                
-                // Ocultar preview si se marca eliminar imagen
-                const eliminarCheckbox = document.querySelector('input[name="eliminar_imagen"]');
-                if (eliminarCheckbox) {
-                    eliminarCheckbox.addEventListener('change', function() {
-                        if (this.checked) {
-                            document.getElementById('preview-imagen').style.display = 'none';
-                            document.getElementById('imagen').value = '';
+                            
+                            files.forEach((file, index) => {
+                                const reader = new FileReader();
+                                reader.onload = function(e) {
+                                    const imgDiv = document.createElement('div');
+                                    imgDiv.style.position = 'relative';
+                                    const img = document.createElement('img');
+                                    img.src = e.target.result;
+                                    img.style.width = '100%';
+                                    img.style.height = '120px';
+                                    img.style.objectFit = 'cover';
+                                    img.style.borderRadius = '8px';
+                                    img.style.border = '1px solid #e5e5e5';
+                                    imgDiv.appendChild(img);
+                                    previewGrid.appendChild(imgDiv);
+                                };
+                                reader.readAsDataURL(file);
+                            });
+                        } else {
+                            previewDiv.style.display = 'none';
                         }
                     });
                 }
+                
+                // Eliminar imagen de la galería
+                document.querySelectorAll('.eliminar-imagen-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        if (!confirm('¿Estás seguro de eliminar esta imagen?')) return;
+                        
+                        const imagenId = this.getAttribute('data-imagen-id');
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.innerHTML = '<input type="hidden" name="accion" value="eliminar_imagen_galeria"><input type="hidden" name="imagen_id" value="' + imagenId + '">';
+                        document.body.appendChild(form);
+                        form.submit();
+                    });
+                });
+                
             </script>
         </section>
 
@@ -1133,6 +1422,68 @@ if (isset($_GET['editar']) && !$isAdmin) {
         </section>
         <?php endif; ?>
         
+        <?php if ($tab_activa === 'estadisticas' && !$isAdmin && $tiendaId && $estadisticas): ?>
+        <section class="formulario-producto">
+            <h2>📊 Estadísticas de mi Tienda</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Total de Productos</div>
+                    <div style="font-size: 2.5em; font-weight: 700; color: #000000;"><?php echo $estadisticas['total_productos'] ?? 0; ?></div>
+                </div>
+                
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Disponibles</div>
+                    <div style="font-size: 2.5em; font-weight: 700; color: #000000;"><?php echo $estadisticas['por_estado']['disponible'] ?? 0; ?></div>
+                </div>
+                
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Reservados</div>
+                    <div style="font-size: 2.5em; font-weight: 700; color: #525252;"><?php echo $estadisticas['por_estado']['reservado'] ?? 0; ?></div>
+                </div>
+                
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Vendidos</div>
+                    <div style="font-size: 2.5em; font-weight: 700; color: #d4d4d4;"><?php echo $estadisticas['por_estado']['vendido'] ?? 0; ?></div>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px;">
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Ingresos por Ventas</div>
+                    <div style="font-size: 2em; font-weight: 700; color: #059669;">$<?php echo number_format($estadisticas['ingresos_vendidos'] ?? 0, 0, ',', '.'); ?></div>
+                    <small style="color: #94a3b8;">Valor total de productos vendidos</small>
+                </div>
+                
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Valor en Disponibles</div>
+                    <div style="font-size: 2em; font-weight: 700; color: #000000;">$<?php echo number_format($estadisticas['valor_disponibles'] ?? 0, 0, ',', '.'); ?></div>
+                    <small style="color: #94a3b8;">Valor total de productos disponibles</small>
+                </div>
+                
+                <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                    <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 8px;">Precio Promedio</div>
+                    <div style="font-size: 2em; font-weight: 700; color: #000000;">$<?php echo number_format($estadisticas['precio_promedio'] ?? 0, 0, ',', '.'); ?></div>
+                    <small style="color: #94a3b8;">Precio promedio de todos los productos</small>
+                </div>
+            </div>
+            
+            <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e5e5e5;">
+                <h3 style="margin-bottom: 20px; color: #000000;">📈 Este Mes</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                    <div>
+                        <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 5px;">Productos Creados</div>
+                        <div style="font-size: 1.8em; font-weight: 700; color: #000000;"><?php echo $estadisticas['creados_mes'] ?? 0; ?></div>
+                    </div>
+                    <div>
+                        <div style="color: #94a3b8; font-size: 0.9em; margin-bottom: 5px;">Productos Vendidos</div>
+                        <div style="font-size: 1.8em; font-weight: 700; color: #059669;"><?php echo $estadisticas['vendidos_mes'] ?? 0; ?></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <?php endif; ?>
+        
         <?php if ($tab_activa === 'cambiar-password'): ?>
         <section class="formulario-producto">
             <h2>🔒 Cambiar Contraseña</h2>
@@ -1169,10 +1520,166 @@ if (isset($_GET['editar']) && !$isAdmin) {
         </section>
         <?php endif; ?>
         
+        <?php if ($tab_activa === '2fa'): ?>
+        <section class="formulario-producto">
+            <h2>🔐 Autenticación de Dos Factores (2FA)</h2>
+            
+            <?php
+            $twoFactorEnabled = false;
+            $twoFactorSecret = null;
+            try {
+                $stmt = $pdo->prepare("SELECT two_factor_enabled, two_factor_secret FROM usuarios WHERE id = ?");
+                $stmt->execute([$currentUser['id']]);
+                $user2FA = $stmt->fetch();
+                if ($user2FA) {
+                    $twoFactorEnabled = $user2FA['two_factor_enabled'] ?? 0;
+                    $twoFactorSecret = $user2FA['two_factor_secret'] ?? null;
+                }
+            } catch (PDOException $e) {}
+            
+            $secretTemp = $_SESSION['2fa_secret_temp'] ?? null;
+            if ($secretTemp) {
+                $twoFactorSecret = $secretTemp;
+            }
+            ?>
+            
+            <?php if ($twoFactorEnabled && $twoFactorSecret && !$secretTemp): ?>
+                <div style="background: #d1fae5; border: 1px solid #059669; padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
+                        <span style="font-size: 1.5em;">✅</span>
+                        <strong style="color: #065f46;">Autenticación 2FA está activada</strong>
+                    </div>
+                    <p style="color: #047857; margin: 0;">
+                        Tu cuenta está protegida con autenticación de dos factores.
+                    </p>
+                </div>
+                
+                <form method="POST" style="background: white; padding: 25px; border-radius: 12px; border: 1px solid #e5e5e5;">
+                    <input type="hidden" name="accion" value="desactivar_2fa">
+                    <h3 style="margin-bottom: 15px; color: #dc2626;">Desactivar 2FA</h3>
+                    <p style="color: #737373; margin-bottom: 20px;">
+                        Para desactivar 2FA, debes verificar con un código de tu aplicación autenticadora.
+                    </p>
+                    
+                    <div class="form-group">
+                        <label for="codigo_verificacion">Código de Verificación *</label>
+                        <input type="text" id="codigo_verificacion" name="codigo_verificacion" required 
+                               placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+                               style="text-align: center; font-size: 1.2em; letter-spacing: 0.2em; width: 200px;">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="background: #dc2626;">
+                        🚫 Desactivar 2FA
+                    </button>
+                </form>
+            <?php elseif ($secretTemp): ?>
+                <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 25px; border-radius: 12px; margin-bottom: 30px;">
+                    <h3 style="margin-bottom: 15px; color: #856404;">⚠️ Configura tu aplicación autenticadora</h3>
+                    <p style="color: #856404; margin-bottom: 20px;">
+                        Escanea este código QR con una aplicación autenticadora.
+                    </p>
+                    
+                    <div style="background: white; padding: 20px; border-radius: 8px; display: inline-block; margin-bottom: 20px;">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=<?php echo urlencode(generarURL2FA($secretTemp, $currentUser['username'])); ?>" alt="QR Code 2FA">
+                    </div>
+                    
+                    <div style="background: #f8fafc; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                        <strong style="display: block; margin-bottom: 8px;">Código secreto:</strong>
+                        <code style="background: white; padding: 10px 15px; border-radius: 6px; font-size: 1.1em; letter-spacing: 0.1em; color: #000000; display: inline-block;">
+                            <?php echo chunk_split($secretTemp, 4, ' '); ?>
+                        </code>
+                    </div>
+                </div>
+                
+                <form method="POST" style="background: white; padding: 25px; border-radius: 12px; border: 1px solid #e5e5e5;">
+                    <input type="hidden" name="accion" value="confirmar_2fa">
+                    <input type="hidden" name="secret" value="<?php echo htmlspecialchars($secretTemp); ?>">
+                    
+                    <div class="form-group">
+                        <label for="codigo_verificacion">Verifica el código de tu aplicación *</label>
+                        <input type="text" id="codigo_verificacion" name="codigo_verificacion" required 
+                               placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+                               style="text-align: center; font-size: 1.2em; letter-spacing: 0.2em; width: 200px;">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">✅ Activar 2FA</button>
+                    <a href="?tab=2fa" class="btn btn-secondary" style="margin-left: 10px;">Cancelar</a>
+                </form>
+            <?php else: ?>
+                <div style="background: #eff6ff; border: 1px solid #3b82f6; padding: 25px; border-radius: 12px; margin-bottom: 30px;">
+                    <h3 style="margin-bottom: 15px; color: #1e40af;">🛡️ Protege tu cuenta con 2FA</h3>
+                    <p style="color: #1e3a8a; margin-bottom: 15px;">
+                        La autenticación de dos factores añade una capa adicional de seguridad a tu cuenta.
+                    </p>
+                </div>
+                
+                <form method="POST">
+                    <input type="hidden" name="accion" value="activar_2fa">
+                    <button type="submit" class="btn btn-primary" style="font-size: 1.1em; padding: 15px 30px;">
+                        🔐 Activar Autenticación 2FA
+                    </button>
+                </form>
+            <?php endif; ?>
+        </section>
+        <?php endif; ?>
+        
         <?php if ($tab_activa === 'usuarios' && $isAdmin): ?>
         <!-- Esta sección ya existe más arriba, no necesitamos duplicarla -->
         <?php endif; ?>
     </main>
+    
+    <script>
+        // Script global para notificaciones (funciona en todas las pestañas)
+        document.addEventListener('DOMContentLoaded', function() {
+            const btnNotificaciones = document.getElementById('btn-notificaciones');
+            const dropdownNotificaciones = document.getElementById('notificaciones-dropdown');
+            
+            if (btnNotificaciones && dropdownNotificaciones) {
+                // Toggle notificaciones
+                btnNotificaciones.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const isVisible = dropdownNotificaciones.style.display === 'block';
+                    dropdownNotificaciones.style.display = isVisible ? 'none' : 'block';
+                });
+                
+                // Cerrar al hacer click fuera
+                document.addEventListener('click', function(e) {
+                    if (btnNotificaciones && dropdownNotificaciones) {
+                        const btnContainer = btnNotificaciones.closest('.notificaciones-icon');
+                        if (!btnContainer.contains(e.target) && !dropdownNotificaciones.contains(e.target)) {
+                            dropdownNotificaciones.style.display = 'none';
+                        }
+                    }
+                });
+                
+                // Marcar como leída al hacer click en notificación
+                document.querySelectorAll('.notificacion-item').forEach(item => {
+                    item.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const notifId = this.getAttribute('data-id');
+                        if (notifId) {
+                            fetch('admin', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                                body: 'accion=marcar_notificacion_leida&notificacion_id=' + notifId
+                            }).then(() => {
+                                this.style.background = '';
+                                const dot = this.querySelector('span[style*="background: #000000"]');
+                                if (dot) dot.remove();
+                            });
+                        }
+                    });
+                });
+            }
+        });
+    </script>
 </body>
 </html>
+<?php
+// Finalizar output buffering
+if (ob_get_level()) {
+    ob_end_flush();
+}
+?>
 

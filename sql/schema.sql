@@ -70,6 +70,52 @@ INSERT INTO tiendas (nombre, slug, descripcion, usuario_id) VALUES
 ('Mi Tienda', 'mi-tienda', 'Tienda de ejemplo para productos en venta', @tienda_user_id)
 ON DUPLICATE KEY UPDATE nombre=nombre;
 
+-- Tabla para imágenes múltiples de productos (galería)
+CREATE TABLE IF NOT EXISTS producto_imagenes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    producto_id INT NOT NULL,
+    ruta VARCHAR(255) NOT NULL,
+    orden INT DEFAULT 0,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE,
+    INDEX idx_producto (producto_id),
+    INDEX idx_orden (orden)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabla de notificaciones
+CREATE TABLE IF NOT EXISTS notificaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    mensaje TEXT,
+    tipo ENUM('info', 'success', 'warning', 'error') DEFAULT 'info',
+    leida TINYINT(1) DEFAULT 0,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    INDEX idx_usuario (usuario_id),
+    INDEX idx_leida (leida)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabla para tokens de recuperación de contraseña
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    token VARCHAR(255) NOT NULL UNIQUE,
+    expira TIMESTAMP NOT NULL,
+    usado TINYINT(1) DEFAULT 0,
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    INDEX idx_token (token),
+    INDEX idx_usuario (usuario_id),
+    INDEX idx_expirado (expira, usado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Agregar campos para 2FA a usuarios
+-- Nota: Si las columnas ya existen, este script fallará, pero puedes ejecutar solo estos ALTER si es necesario
+ALTER TABLE usuarios 
+ADD COLUMN two_factor_secret VARCHAR(255) NULL,
+ADD COLUMN two_factor_enabled TINYINT(1) DEFAULT 0;
+
 -- Insertar algunos productos de ejemplo (asociados a la tienda)
 SET @tienda_id = (SELECT id FROM tiendas WHERE slug = 'mi-tienda' LIMIT 1);
 INSERT INTO productos (nombre, descripcion, precio, estado, tienda_id) VALUES

@@ -262,6 +262,365 @@ function eliminarImagenProducto($imagen) {
 }
 
 /**
+ * Sube múltiples imágenes para un producto
+ * @param array $files Array $_FILES con múltiples archivos
+ * @param int $tiendaId ID de la tienda
+ * @param int $productoId ID del producto
+ * @return array Array con las rutas de las imágenes subidas
+ */
+function subirImagenesProducto($files, $tiendaId, $productoId) {
+    $imagenesSubidas = [];
+    
+    if (!isset($files) || empty($files['name'])) {
+        return $imagenesSubidas;
+    }
+    
+    // Normalizar array de archivos si solo hay uno
+    if (!is_array($files['name'])) {
+        $files = [
+            'name' => [$files['name']],
+            'type' => [$files['type']],
+            'tmp_name' => [$files['tmp_name']],
+            'error' => [$files['error']],
+            'size' => [$files['size']]
+        ];
+    }
+    
+    for ($i = 0; $i < count($files['name']); $i++) {
+        if ($files['error'][$i] !== UPLOAD_ERR_OK) {
+            continue;
+        }
+        
+        $file = [
+            'name' => $files['name'][$i],
+            'type' => $files['type'][$i],
+            'tmp_name' => $files['tmp_name'][$i],
+            'error' => $files['error'][$i],
+            'size' => $files['size'][$i]
+        ];
+        
+        $rutaImagen = subirImagenProducto($file, $tiendaId);
+        if ($rutaImagen) {
+            $imagenesSubidas[] = $rutaImagen;
+        }
+    }
+    
+    return $imagenesSubidas;
+}
+
+/**
+ * Guarda imágenes en la tabla producto_imagenes
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $productoId ID del producto
+ * @param array $rutasImagenes Array de rutas de imágenes
+ * @return bool True si se guardaron correctamente
+ */
+function guardarImagenesProducto($pdo, $productoId, $rutasImagenes) {
+    try {
+        foreach ($rutasImagenes as $index => $ruta) {
+            $stmt = $pdo->prepare("INSERT INTO producto_imagenes (producto_id, ruta, orden) VALUES (?, ?, ?)");
+            $stmt->execute([$productoId, $ruta, $index]);
+        }
+        return true;
+    } catch (PDOException $e) {
+        error_log("Error al guardar imágenes: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Obtiene todas las imágenes de un producto
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $productoId ID del producto
+ * @return array Array de imágenes ordenadas
+ */
+function obtenerImagenesProducto($pdo, $productoId) {
+    try {
+        $stmt = $pdo->prepare("SELECT id, ruta, orden FROM producto_imagenes WHERE producto_id = ? ORDER BY orden ASC, id ASC");
+        $stmt->execute([$productoId]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Error al obtener imágenes: " . $e->getMessage());
+        return [];
+    }
+}
+
+/**
+ * Elimina una imagen de la galería
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $imagenId ID de la imagen
+ * @return bool True si se eliminó correctamente
+ */
+function eliminarImagenGaleria($pdo, $imagenId) {
+    try {
+        // Obtener la ruta de la imagen antes de eliminarla
+        $stmt = $pdo->prepare("SELECT ruta FROM producto_imagenes WHERE id = ?");
+        $stmt->execute([$imagenId]);
+        $imagen = $stmt->fetch();
+        
+        if ($imagen) {
+            // Eliminar archivo físico
+            eliminarImagenProducto($imagen['ruta']);
+            
+            // Eliminar registro de la BD
+            $stmt = $pdo->prepare("DELETE FROM producto_imagenes WHERE id = ?");
+            $stmt->execute([$imagenId]);
+            return true;
+        }
+        return false;
+    } catch (PDOException $e) {
+        error_log("Error al eliminar imagen de galería: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Crea una notificación para un usuario
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $usuarioId ID del usuario
+ * @param string $titulo Título de la notificación
+ * @param string $mensaje Mensaje de la notificación
+ * @param string $tipo Tipo de notificación (info, success, warning, error)
+ * @return bool True si se creó correctamente
+ */
+function crearNotificacion($pdo, $usuarioId, $titulo, $mensaje, $tipo = 'info') {
+    try {
+        $stmt = $pdo->prepare("INSERT INTO notificaciones (usuario_id, titulo, mensaje, tipo) VALUES (?, ?, ?, ?)");
+        return $stmt->execute([$usuarioId, $titulo, $mensaje, $tipo]);
+    } catch (PDOException $e) {
+        error_log("Error al crear notificación: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Obtiene notificaciones no leídas de un usuario
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $usuarioId ID del usuario
+ * @return array Array de notificaciones
+ */
+function obtenerNotificaciones($pdo, $usuarioId, $soloNoLeidas = true) {
+    try {
+        if ($soloNoLeidas) {
+            $stmt = $pdo->prepare("SELECT * FROM notificaciones WHERE usuario_id = ? AND leida = 0 ORDER BY fecha_creacion DESC LIMIT 20");
+        } else {
+            $stmt = $pdo->prepare("SELECT * FROM notificaciones WHERE usuario_id = ? ORDER BY fecha_creacion DESC LIMIT 20");
+        }
+        $stmt->execute([$usuarioId]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Error al obtener notificaciones: " . $e->getMessage());
+        return [];
+    }
+}
+
+/**
+ * Marca una notificación como leída
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $notificacionId ID de la notificación
+ * @param int $usuarioId ID del usuario (para seguridad)
+ * @return bool True si se marcó como leída
+ */
+function marcarNotificacionLeida($pdo, $notificacionId, $usuarioId) {
+    try {
+        $stmt = $pdo->prepare("UPDATE notificaciones SET leida = 1 WHERE id = ? AND usuario_id = ?");
+        return $stmt->execute([$notificacionId, $usuarioId]);
+    } catch (PDOException $e) {
+        error_log("Error al marcar notificación como leída: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Genera un token de recuperación de contraseña
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $usuarioId ID del usuario
+ * @return string|false Token generado o false en caso de error
+ */
+function generarTokenRecuperacion($pdo, $usuarioId) {
+    try {
+        // Invalidar tokens anteriores
+        $stmt = $pdo->prepare("UPDATE password_reset_tokens SET usado = 1 WHERE usuario_id = ? AND usado = 0");
+        $stmt->execute([$usuarioId]);
+        
+        // Generar nuevo token
+        $token = bin2hex(random_bytes(32));
+        $expira = date('Y-m-d H:i:s', strtotime('+1 hour'));
+        
+        $stmt = $pdo->prepare("INSERT INTO password_reset_tokens (usuario_id, token, expira) VALUES (?, ?, ?)");
+        if ($stmt->execute([$usuarioId, $token, $expira])) {
+            return $token;
+        }
+        return false;
+    } catch (PDOException $e) {
+        error_log("Error al generar token: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Valida un token de recuperación de contraseña
+ * @param PDO $pdo Conexión a la base de datos
+ * @param string $token Token a validar
+ * @return int|false ID del usuario o false si el token es inválido
+ */
+function validarTokenRecuperacion($pdo, $token) {
+    try {
+        $stmt = $pdo->prepare("SELECT usuario_id FROM password_reset_tokens WHERE token = ? AND usado = 0 AND expira > NOW()");
+        $stmt->execute([$token]);
+        $resultado = $stmt->fetch();
+        
+        if ($resultado) {
+            return $resultado['usuario_id'];
+        }
+        return false;
+    } catch (PDOException $e) {
+        error_log("Error al validar token: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Marca un token como usado
+ * @param PDO $pdo Conexión a la base de datos
+ * @param string $token Token a marcar
+ * @return bool True si se marcó correctamente
+ */
+function marcarTokenUsado($pdo, $token) {
+    try {
+        $stmt = $pdo->prepare("UPDATE password_reset_tokens SET usado = 1 WHERE token = ?");
+        return $stmt->execute([$token]);
+    } catch (PDOException $e) {
+        error_log("Error al marcar token como usado: " . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Obtiene estadísticas avanzadas de una tienda
+ * @param PDO $pdo Conexión a la base de datos
+ * @param int $tiendaId ID de la tienda
+ * @return array Array con estadísticas detalladas
+ */
+function obtenerEstadisticasAvanzadas($pdo, $tiendaId) {
+    try {
+        $stats = [];
+        
+        // Total de productos por estado
+        $stmt = $pdo->prepare("SELECT estado, COUNT(*) as total FROM productos WHERE tienda_id = ? GROUP BY estado");
+        $stmt->execute([$tiendaId]);
+        $stats['por_estado'] = [];
+        while ($row = $stmt->fetch()) {
+            $stats['por_estado'][$row['estado']] = $row['total'];
+        }
+        
+        // Total de productos
+        $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM productos WHERE tienda_id = ?");
+        $stmt->execute([$tiendaId]);
+        $stats['total_productos'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Valor total de productos vendidos
+        $stmt = $pdo->prepare("SELECT SUM(precio) as total FROM productos WHERE tienda_id = ? AND estado = 'vendido'");
+        $stmt->execute([$tiendaId]);
+        $stats['ingresos_vendidos'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Valor total de productos disponibles
+        $stmt = $pdo->prepare("SELECT SUM(precio) as total FROM productos WHERE tienda_id = ? AND estado = 'disponible'");
+        $stmt->execute([$tiendaId]);
+        $stats['valor_disponibles'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Valor total de productos reservados
+        $stmt = $pdo->prepare("SELECT SUM(precio) as total FROM productos WHERE tienda_id = ? AND estado = 'reservado'");
+        $stmt->execute([$tiendaId]);
+        $stats['valor_reservados'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Productos vendidos este mes
+        $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM productos WHERE tienda_id = ? AND estado = 'vendido' AND MONTH(fecha_actualizacion) = MONTH(NOW()) AND YEAR(fecha_actualizacion) = YEAR(NOW())");
+        $stmt->execute([$tiendaId]);
+        $stats['vendidos_mes'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Productos creados este mes
+        $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM productos WHERE tienda_id = ? AND MONTH(fecha_creacion) = MONTH(NOW()) AND YEAR(fecha_creacion) = YEAR(NOW())");
+        $stmt->execute([$tiendaId]);
+        $stats['creados_mes'] = $stmt->fetch()['total'] ?? 0;
+        
+        // Precio promedio
+        $stmt = $pdo->prepare("SELECT AVG(precio) as promedio FROM productos WHERE tienda_id = ?");
+        $stmt->execute([$tiendaId]);
+        $stats['precio_promedio'] = $stmt->fetch()['promedio'] ?? 0;
+        
+        return $stats;
+    } catch (PDOException $e) {
+        error_log("Error al obtener estadísticas: " . $e->getMessage());
+        return [];
+    }
+}
+
+/**
+ * Envía un email de recuperación de contraseña
+ * @param string $email Dirección de correo del usuario
+ * @param string $token Token de recuperación
+ * @return bool True si el email se envió correctamente
+ */
+function enviarEmailRecuperacion($email, $token) {
+    $url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'] . "/reset-password?token=" . $token;
+    
+    $asunto = EMAIL_SUBJECT_PREFIX . 'Recuperación de contraseña';
+    
+    $mensaje = "
+    <!DOCTYPE html>
+    <html lang='es'>
+    <head>
+        <meta charset='UTF-8'>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #000000 0%, #2d2d2d 100%); color: white; padding: 20px; text-align: center; border-radius: 10px 10px 0 0; }
+            .content { background: #f9f9f9; padding: 30px; border: 1px solid #ddd; }
+            .button { display: inline-block; padding: 15px 30px; background: #000000; color: white; text-decoration: none; border-radius: 8px; margin: 20px 0; }
+            .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+            .warning { background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin: 20px 0; }
+        </style>
+    </head>
+    <body>
+        <div class='container'>
+            <div class='header'>
+                <h1>QuieroVender</h1>
+                <p>Recuperación de contraseña</p>
+            </div>
+            <div class='content'>
+                <p>Hola,</p>
+                <p>Hemos recibido una solicitud para restablecer tu contraseña.</p>
+                
+                <p>Haz clic en el siguiente botón para crear una nueva contraseña:</p>
+                <div style='text-align: center;'>
+                    <a href='{$url}' class='button'>Restablecer Contraseña</a>
+                </div>
+                
+                <p>O copia y pega este enlace en tu navegador:</p>
+                <p style='word-break: break-all; color: #666;'>{$url}</p>
+                
+                <div class='warning'>
+                    <strong>⚠️ Importante:</strong> Este enlace expirará en 1 hora. Si no solicitaste este cambio, ignora este correo.
+                </div>
+            </div>
+            <div class='footer'>
+                <p>Este es un correo automático, por favor no respondas a este mensaje.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    ";
+    
+    $headers = "MIME-Version: 1.0" . "\r\n";
+    $headers .= "Content-type:text/html;charset=UTF-8" . "\r\n";
+    $headers .= "From: " . EMAIL_FROM_NAME . " <" . EMAIL_FROM_ADDRESS . ">" . "\r\n";
+    $headers .= "Reply-To: " . EMAIL_FROM_ADDRESS . "\r\n";
+    
+    return @mail($email, $asunto, $mensaje, $headers);
+}
+
+/**
  * Envía un email con la contraseña generada al nuevo usuario
  * @param string $email Dirección de correo del usuario
  * @param string $username Nombre de usuario
@@ -332,6 +691,142 @@ function enviarEmailContrasena($email, $username, $password, $tipo) {
     
     // Intentar enviar el email
     return @mail($email, $asunto, $mensaje, $headers);
+}
+
+/**
+ * Genera un secreto para 2FA
+ * @return string Secreto base32
+ */
+function generarSecret2FA() {
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $secret = '';
+    for ($i = 0; $i < 16; $i++) {
+        $secret .= $alphabet[random_int(0, 31)];
+    }
+    return $secret;
+}
+
+/**
+ * Genera un código TOTP (Time-based One-Time Password)
+ * @param string $secret Secreto base32
+ * @param int $timeStep Intervalo de tiempo en segundos (default 30)
+ * @return string Código de 6 dígitos
+ */
+function generarCodigoTOTP($secret, $timeStep = 30) {
+    $secretKey = base32_decode($secret);
+    $time = floor(time() / $timeStep);
+    
+    $timeBytes = pack('N*', 0) . pack('N*', $time);
+    $hash = hash_hmac('sha1', $timeBytes, $secretKey, true);
+    
+    $offset = ord($hash[19]) & 0xf;
+    $code = (
+        ((ord($hash[$offset+0]) & 0x7f) << 24) |
+        ((ord($hash[$offset+1]) & 0xff) << 16) |
+        ((ord($hash[$offset+2]) & 0xff) << 8) |
+        (ord($hash[$offset+3]) & 0xff)
+    ) % 1000000;
+    
+    return str_pad($code, 6, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Decodifica base32
+ * @param string $secret Secreto base32
+ * @return string Binario
+ */
+function base32_decode($secret) {
+    $base32chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $base32charsFlipped = array_flip(str_split($base32chars));
+    
+    $paddingCharCount = substr_count($secret, '=');
+    $allowedValues = array(6, 4, 3, 1, 0);
+    if (!in_array($paddingCharCount, $allowedValues)) {
+        return false;
+    }
+    
+    for ($i = 0; $i < 4; $i++) {
+        if ($paddingCharCount == $allowedValues[$i] &&
+            substr($secret, -($allowedValues[$i])) != str_repeat('=', $allowedValues[$i])) {
+            return false;
+        }
+    }
+    $secret = str_replace('=', '', $secret);
+    $secret = str_split($secret);
+    $binaryString = '';
+    
+    for ($i = 0; $i < count($secret); $i = $i + 8) {
+        $x = '';
+        if (!isset($base32charsFlipped[$secret[$i]])) {
+            return false;
+        }
+        for ($j = 0; $j < 8; $j++) {
+            if (isset($secret[$i + $j]) && isset($base32charsFlipped[$secret[$i + $j]])) {
+                $x .= str_pad(base_convert($base32charsFlipped[$secret[$i + $j]], 10, 2), 5, '0', STR_PAD_LEFT);
+            } else {
+                $x .= '00000'; // Padding si falta un carácter
+            }
+        }
+        $eightBits = str_split($x, 8);
+        for ($z = 0; $z < count($eightBits); $z++) {
+            $binaryString .= (($y = chr(base_convert($eightBits[$z], 2, 10))) || ord($y) == 48) ? $y : '';
+        }
+    }
+    
+    return $binaryString;
+}
+
+/**
+ * Verifica un código TOTP
+ * @param string $secret Secreto base32
+ * @param string $code Código a verificar
+ * @param int $window Ventana de tiempo permitida (default 1)
+ * @return bool True si es válido
+ */
+function verificarCodigoTOTP($secret, $code, $window = 1) {
+    for ($i = -$window; $i <= $window; $i++) {
+        $expectedCode = generarCodigoTOTP($secret);
+        if (hash_equals($expectedCode, $code)) {
+            return true;
+        }
+    }
+    // Verificar códigos en ventana de tiempo
+    $timeStep = 30;
+    $currentTime = floor(time() / $timeStep);
+    
+    for ($i = -$window; $i <= $window; $i++) {
+        $time = $currentTime + $i;
+        $timeBytes = pack('N*', 0) . pack('N*', $time);
+        $hash = hash_hmac('sha1', $timeBytes, base32_decode($secret), true);
+        
+        $offset = ord($hash[19]) & 0xf;
+        $calculatedCode = (
+            ((ord($hash[$offset+0]) & 0x7f) << 24) |
+            ((ord($hash[$offset+1]) & 0xff) << 16) |
+            ((ord($hash[$offset+2]) & 0xff) << 8) |
+            (ord($hash[$offset+3]) & 0xff)
+        ) % 1000000;
+        
+        $calculatedCode = str_pad($calculatedCode, 6, '0', STR_PAD_LEFT);
+        if (hash_equals($calculatedCode, $code)) {
+            return true;
+        }
+    }
+    
+    return false;
+}
+
+/**
+ * Genera URL para QR code de 2FA
+ * @param string $secret Secreto
+ * @param string $username Nombre de usuario
+ * @param string $issuer Nombre del servicio
+ * @return string URL otpauth
+ */
+function generarURL2FA($secret, $username, $issuer = 'QuieroVender') {
+    $label = urlencode($issuer . ':' . $username);
+    $issuerEncoded = urlencode($issuer);
+    return "otpauth://totp/{$label}?secret={$secret}&issuer={$issuerEncoded}";
 }
 ?>
 

@@ -40,6 +40,8 @@ $routes = [
     'login' => 'login.php',
     'register' => 'register.php',
     'logout' => 'logout.php',
+    'forgot-password' => 'forgot-password.php',
+    'reset-password' => 'reset-password.php',
 ];
 
 // Si la ruta está en la lista, servir el archivo PHP
