@@ -23,6 +23,8 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Vista previa de imágenes al subir
 - ✅ Reemplazo y eliminación de imágenes
 - ✅ Validación de tamaño (máximo 5MB)
+- ✅ Organización de imágenes por carpeta de tienda (tienda-{id}/)
+- ✅ Creación automática de carpetas por tienda
 
 ### Gestión de Tiendas
 - ✅ Edición de nombre y descripción de la tienda
@@ -31,6 +33,12 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Activar/desactivar tiendas
 - ✅ Gestión de datos de contacto (nombre, email, teléfono)
 - ✅ Actualización de información personal desde el panel
+
+### Gestión de Usuario
+- ✅ Cambio de contraseña desde el panel
+- ✅ Validación de contraseña actual antes de cambiar
+- ✅ Requisitos mínimos de seguridad para nuevas contraseñas
+- ✅ Confirmación de nueva contraseña
 
 ### Interfaz de Usuario
 - ✅ Landing page moderna y profesional
@@ -99,14 +107,31 @@ Consulta el archivo `HOSTING.md` para instrucciones detalladas de despliegue en 
 
 ### 5. Configuración de Imágenes
 
-El sistema almacena las imágenes de productos en `assets/images/`. Este directorio está configurado en `.gitignore` para evitar subir imágenes al repositorio, pero mantiene la estructura del directorio con `.gitkeep`.
+El sistema almacena las imágenes de productos organizadas por tienda en `assets/images/tienda-{id}/`. Cada tienda tiene su propia carpeta, lo que facilita la organización y gestión de archivos.
 
-Asegúrate de que el directorio tenga permisos de escritura:
+Asegúrate de que los directorios tengan permisos de escritura:
 ```bash
-chmod 755 assets/images
+chmod -R 755 assets/images
 ```
 
-**Nota sobre imágenes:** Las imágenes de productos se almacenan con nombres únicos generados automáticamente para evitar conflictos. Al eliminar un producto, su imagen asociada también se elimina del servidor.
+**Estructura de directorios:**
+```
+assets/images/
+├── tienda-1/
+│   ├── producto_xxx.jpg
+│   └── producto_yyy.png
+├── tienda-2/
+│   ├── producto_zzz.jpg
+│   └── producto_aaa.webp
+└── ...
+```
+
+**Características:**
+- Creación automática de carpetas por tienda
+- Nombres únicos generados automáticamente para evitar conflictos
+- Eliminación automática de imágenes al eliminar o reemplazar productos
+- Compatibilidad con imágenes antiguas (sin carpeta de tienda)
+- Configurado en `.gitignore` para evitar subir imágenes al repositorio
 
 ## 🔐 Usuarios por Defecto
 
@@ -164,6 +189,13 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
     - Correo electrónico
     - Teléfono (para WhatsApp)
   - Los datos de contacto aparecen como botones en los productos disponibles
+
+#### Para Todos los Usuarios:
+- **Pestaña Cambiar Contraseña:**
+  - Actualizar contraseña de acceso
+  - Validación de contraseña actual
+  - Requisito mínimo de 6 caracteres para nueva contraseña
+  - Confirmación de nueva contraseña
 
 ### Sistema de URLs
 
@@ -230,7 +262,7 @@ vendotodo/
 - Campos: `id`, `tienda_id`, `nombre`, `descripcion`, `precio`, `estado`, `imagen`, `fecha_creacion`, `fecha_actualizacion`
 - Relación con `tiendas` mediante `tienda_id`
 - Cada producto pertenece a una única tienda
-- `imagen`: Nombre del archivo de imagen almacenado en `assets/images/`
+- `imagen`: Ruta relativa del archivo de imagen (ej: `tienda-1/producto_xxx.jpg`) almacenado en `assets/images/`
 
 ## 🔧 Scripts de Utilidad
 
@@ -283,8 +315,8 @@ El sistema utiliza un diseño minimalista y moderno:
 
 - [x] Subida de imágenes desde el panel ✅
 - [x] Sistema de contactos/consultas por producto ✅
-- [ ] Cambio de contraseña desde el panel
-- [ ] Búsqueda de productos
+- [x] Cambio de contraseña desde el panel ✅
+- [x] Organización de imágenes por carpeta de tienda ✅
 - [ ] Galería de imágenes múltiples por producto
 - [ ] Categorías de productos
 - [ ] Estadísticas avanzadas
@@ -295,6 +327,8 @@ El sistema utiliza un diseño minimalista y moderno:
 - [ ] Compartir productos en redes sociales
 - [ ] Vista previa mejorada de productos
 - [ ] Sistema de reseñas/valoraciones
+- [ ] Recuperación de contraseña por email
+- [ ] Autenticación de dos factores (2FA)
 
 ## 📄 Licencia
 

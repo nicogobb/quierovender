@@ -470,6 +470,72 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $mensaje_tipo = 'error';
                 }
                 break;
+                
+            case 'cambiar_password':
+                // Todos los usuarios pueden cambiar su contraseña
+                $passwordActual = $_POST['password_actual'] ?? '';
+                $passwordNueva = $_POST['password_nueva'] ?? '';
+                $passwordNuevaConfirmar = $_POST['password_nueva_confirmar'] ?? '';
+                
+                // Validaciones
+                if (empty($passwordActual)) {
+                    $mensaje = 'Debes ingresar tu contraseña actual';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (empty($passwordNueva)) {
+                    $mensaje = 'Debes ingresar una nueva contraseña';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if (strlen($passwordNueva) < 6) {
+                    $mensaje = 'La nueva contraseña debe tener al menos 6 caracteres';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                if ($passwordNueva !== $passwordNuevaConfirmar) {
+                    $mensaje = 'Las contraseñas nuevas no coinciden';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
+                
+                // Verificar contraseña actual
+                try {
+                    $stmt = $pdo->prepare("SELECT password FROM usuarios WHERE id = ?");
+                    $stmt->execute([$currentUser['id']]);
+                    $userData = $stmt->fetch();
+                    
+                    if (!$userData || !password_verify($passwordActual, $userData['password'])) {
+                        $mensaje = 'La contraseña actual es incorrecta';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                    
+                    // Verificar que la nueva contraseña sea diferente a la actual
+                    if (password_verify($passwordNueva, $userData['password'])) {
+                        $mensaje = 'La nueva contraseña debe ser diferente a la actual';
+                        $mensaje_tipo = 'error';
+                        break;
+                    }
+                    
+                    // Actualizar la contraseña
+                    $passwordHash = password_hash($passwordNueva, PASSWORD_DEFAULT);
+                    $stmt = $pdo->prepare("UPDATE usuarios SET password = ? WHERE id = ?");
+                    if ($stmt->execute([$passwordHash, $currentUser['id']])) {
+                        header('Location: ' . adminUrl('admin', ['success' => 'password_changed', 'tab' => 'cambiar-password']));
+                        exit;
+                    } else {
+                        $mensaje = 'Error al actualizar la contraseña';
+                        $mensaje_tipo = 'error';
+                    }
+                } catch (PDOException $e) {
+                    $mensaje = 'Error al cambiar la contraseña: ' . $e->getMessage();
+                    $mensaje_tipo = 'error';
+                }
+                break;
         }
     }
 }
@@ -497,7 +563,7 @@ try {
 }
 
 // Determinar qué pestaña mostrar
-// Admin solo puede ver usuarios, tienda puede ver productos y su tienda
+// Admin solo puede ver usuarios y cambiar password, tienda puede ver productos y su tienda
 if ($isAdmin) {
     $tab_activa = $_GET['tab'] ?? 'usuarios';
     // Si admin intenta acceder a productos o mi-tienda, redirigir a usuarios
@@ -623,6 +689,8 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 echo '<div class="mensaje mensaje-success">✅ Información de la tienda actualizada exitosamente</div>';
             } elseif ($success_msg === 'datos_contacto_updated') {
                 echo '<div class="mensaje mensaje-success">✅ Datos de contacto actualizados exitosamente</div>';
+            } elseif ($success_msg === 'password_changed') {
+                echo '<div class="mensaje mensaje-success">✅ Contraseña actualizada exitosamente</div>';
             }
         }
         if ($mensaje): ?>
@@ -648,6 +716,9 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 👥 Usuarios
             </a>
             <?php endif; ?>
+            <a href="?tab=cambiar-password" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'cambiar-password' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'cambiar-password' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'cambiar-password' ? '600' : '400'; ?>; transition: all 0.2s;">
+                🔒 Cambiar Contraseña
+            </a>
         </div>
 
         <?php if ($tab_activa === 'productos'): ?>
@@ -1060,6 +1131,46 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
             </div>
         </section>
+        <?php endif; ?>
+        
+        <?php if ($tab_activa === 'cambiar-password'): ?>
+        <section class="formulario-producto">
+            <h2>🔒 Cambiar Contraseña</h2>
+            <p style="color: #737373; margin-bottom: 25px;">Actualiza tu contraseña de acceso al panel de administración.</p>
+            
+            <form method="POST">
+                <input type="hidden" name="accion" value="cambiar_password">
+                
+                <div class="form-group">
+                    <label for="password_actual">Contraseña Actual *</label>
+                    <input type="password" id="password_actual" name="password_actual" required 
+                           placeholder="Ingresa tu contraseña actual" autocomplete="current-password">
+                    <small>Necesitas confirmar tu contraseña actual para realizar el cambio</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password_nueva">Nueva Contraseña *</label>
+                    <input type="password" id="password_nueva" name="password_nueva" required 
+                           placeholder="Ingresa tu nueva contraseña" autocomplete="new-password" minlength="6">
+                    <small>Mínimo 6 caracteres. Elige una contraseña segura.</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password_nueva_confirmar">Confirmar Nueva Contraseña *</label>
+                    <input type="password" id="password_nueva_confirmar" name="password_nueva_confirmar" required 
+                           placeholder="Confirma tu nueva contraseña" autocomplete="new-password" minlength="6">
+                    <small>Debe coincidir con la nueva contraseña</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    🔒 Actualizar Contraseña
+                </button>
+            </form>
+        </section>
+        <?php endif; ?>
+        
+        <?php if ($tab_activa === 'usuarios' && $isAdmin): ?>
+        <!-- Esta sección ya existe más arriba, no necesitamos duplicarla -->
         <?php endif; ?>
     </main>
 </body>
