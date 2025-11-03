@@ -1,5 +1,13 @@
 # Imágenes de productos
-assets/images/*
+# Ignorar todas las carpetas de tiendas y sus contenidos
+assets/images/tienda-*/
+# Ignorar imágenes antiguas (compatibilidad)
+assets/images/*.jpg
+assets/images/*.jpeg
+assets/images/*.png
+assets/images/*.gif
+assets/images/*.webp
+# Mantener estructura del directorio
 !assets/images/.gitkeep
 !assets/images/README.txt
 

@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Manejar subida de imagen
                 $imagen = null;
                 if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                    $imagenSubida = subirImagenProducto($_FILES['imagen']);
+                    $imagenSubida = subirImagenProducto($_FILES['imagen'], $tiendaId);
                     if ($imagenSubida) {
                         $imagen = $imagenSubida;
                     } else {
@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Manejar subida de imagen
                 $imagen = $productoExistente['imagen']; // Mantener la imagen actual por defecto
                 if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                    $imagenSubida = subirImagenProducto($_FILES['imagen'], $imagen);
+                    $imagenSubida = subirImagenProducto($_FILES['imagen'], $tiendaId, $imagen);
                     if ($imagenSubida) {
                         $imagen = $imagenSubida;
                     } else {
@@ -126,10 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } elseif (isset($_POST['eliminar_imagen']) && $_POST['eliminar_imagen'] === '1') {
                     // Si se marca eliminar imagen, borrar el archivo y limpiar el campo
                     if ($imagen) {
-                        $rutaImagen = __DIR__ . '/assets/images/' . $imagen;
-                        if (file_exists($rutaImagen)) {
-                            @unlink($rutaImagen);
-                        }
+                        eliminarImagenProducto($imagen);
                     }
                     $imagen = null;
                 }
@@ -166,10 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     // Eliminar la imagen del servidor si existe
                     if (!empty($productoEliminar['imagen'])) {
-                        $rutaImagen = __DIR__ . '/assets/images/' . $productoEliminar['imagen'];
-                        if (file_exists($rutaImagen)) {
-                            @unlink($rutaImagen);
-                        }
+                        eliminarImagenProducto($productoEliminar['imagen']);
                     }
                 } else {
                     $mensaje = 'No tienes una tienda asignada. Contacta al administrador.';
@@ -703,9 +697,13 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <div style="margin-bottom: 15px; padding: 20px; background: #fafafa; border-radius: 12px; border: 1px solid #e5e5e5;">
                         <div style="display: flex; align-items: flex-start; gap: 20px; margin-bottom: 15px;">
                             <div style="flex-shrink: 0;">
-                                <img src="assets/images/<?php echo htmlspecialchars($producto_editar['imagen']); ?>" 
+                                <?php 
+                                $rutaImagen = getImagenProducto($producto_editar['imagen']);
+                                if ($rutaImagen): ?>
+                                <img src="<?php echo htmlspecialchars($rutaImagen); ?>" 
                                      alt="Imagen actual" 
                                      style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e5e5; display: block;">
+                                <?php endif; ?>
                             </div>
                             <div style="flex: 1; min-width: 0;">
                                 <strong style="display: block; margin-bottom: 8px; color: #000000; font-size: 0.95em;">Imagen actual</strong>

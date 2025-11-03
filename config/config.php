@@ -142,10 +142,11 @@ function crearTiendaParaUsuario($pdo, $usuarioId, $nombreTienda = null) {
 /**
  * Sube una imagen de producto al servidor
  * @param array $file Array $_FILES con la información del archivo
- * @param string $imagenActual Nombre de la imagen actual (si existe, para reemplazarla)
- * @return string|false Nombre del archivo guardado o false en caso de error
+ * @param int $tiendaId ID de la tienda para crear carpeta específica
+ * @param string $imagenActual Ruta de la imagen actual (si existe, para reemplazarla)
+ * @return string|false Ruta relativa del archivo guardado (ej: "tienda-1/producto_xxx.jpg") o false en caso de error
  */
-function subirImagenProducto($file, $imagenActual = null) {
+function subirImagenProducto($file, $tiendaId, $imagenActual = null) {
     // Validar que se haya subido un archivo
     if (!isset($file) || $file['error'] !== UPLOAD_ERR_OK) {
         return false;
@@ -174,33 +175,90 @@ function subirImagenProducto($file, $imagenActual = null) {
         return false;
     }
     
+    // Validar que se proporcione tienda_id
+    if (!$tiendaId || !is_numeric($tiendaId)) {
+        return false;
+    }
+    
     // Generar nombre único para el archivo
     $nombreArchivo = uniqid('producto_', true) . '.' . $extension;
     
-    // Directorio de destino
-    $directorioDestino = __DIR__ . '/../assets/images/';
+    // Directorio base de imágenes
+    $directorioBase = __DIR__ . '/../assets/images/';
     
-    // Crear directorio si no existe
-    if (!file_exists($directorioDestino)) {
-        mkdir($directorioDestino, 0755, true);
+    // Directorio específico de la tienda
+    $directorioTienda = $directorioBase . 'tienda-' . (int)$tiendaId . '/';
+    
+    // Crear directorio base si no existe
+    if (!file_exists($directorioBase)) {
+        mkdir($directorioBase, 0755, true);
+    }
+    
+    // Crear directorio de la tienda si no existe
+    if (!file_exists($directorioTienda)) {
+        mkdir($directorioTienda, 0755, true);
     }
     
     // Ruta completa del archivo destino
-    $rutaDestino = $directorioDestino . $nombreArchivo;
+    $rutaDestino = $directorioTienda . $nombreArchivo;
+    
+    // Ruta relativa que se guardará en la BD (ej: "tienda-1/producto_xxx.jpg")
+    $rutaRelativa = 'tienda-' . (int)$tiendaId . '/' . $nombreArchivo;
     
     // Mover el archivo subido
     if (move_uploaded_file($file['tmp_name'], $rutaDestino)) {
         // Si había una imagen anterior y es diferente, eliminarla
-        if ($imagenActual && $imagenActual !== $nombreArchivo) {
-            $rutaImagenAnterior = $directorioDestino . $imagenActual;
-            if (file_exists($rutaImagenAnterior)) {
-                @unlink($rutaImagenAnterior);
-            }
+        if ($imagenActual && $imagenActual !== $rutaRelativa) {
+            eliminarImagenProducto($imagenActual);
         }
-        return $nombreArchivo;
+        return $rutaRelativa;
     }
     
     return false;
+}
+
+/**
+ * Obtiene la ruta completa de una imagen de producto
+ * @param string $imagen Ruta relativa de la imagen (ej: "tienda-1/producto_xxx.jpg")
+ * @return string|false Ruta completa para usar en src de img o false si no existe
+ */
+function getImagenProducto($imagen) {
+    if (empty($imagen)) {
+        return false;
+    }
+    
+    // Si la imagen ya tiene el formato completo, retornarla
+    if (strpos($imagen, 'tienda-') === 0) {
+        return 'assets/images/' . $imagen;
+    }
+    
+    // Compatibilidad con imágenes antiguas (sin carpeta de tienda)
+    $rutaCompleta = __DIR__ . '/../assets/images/' . $imagen;
+    if (file_exists($rutaCompleta)) {
+        return 'assets/images/' . $imagen;
+    }
+    
+    return false;
+}
+
+/**
+ * Elimina una imagen de producto del servidor
+ * @param string $imagen Ruta relativa de la imagen (ej: "tienda-1/producto_xxx.jpg")
+ * @return bool True si se eliminó correctamente o no existía, false en caso de error
+ */
+function eliminarImagenProducto($imagen) {
+    if (empty($imagen)) {
+        return true;
+    }
+    
+    $directorioBase = __DIR__ . '/../assets/images/';
+    $rutaImagen = $directorioBase . $imagen;
+    
+    if (file_exists($rutaImagen)) {
+        return @unlink($rutaImagen);
+    }
+    
+    return true; // Si no existe, consideramos que ya está "eliminada"
 }
 
 /**

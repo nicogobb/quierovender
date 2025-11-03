@@ -175,16 +175,17 @@ function getColorEstado($estado) {
                 <?php foreach ($productos as $producto): ?>
                     <div class="producto" data-estado="<?php echo $producto['estado']; ?>">
                         <div class="producto-imagen">
-                            <?php if ($producto['imagen']): ?>
-                                <img src="assets/images/<?php echo htmlspecialchars($producto['imagen']); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
+                            <?php 
+                            $rutaImagen = $producto['imagen'] ? getImagenProducto($producto['imagen']) : false;
+                            if ($rutaImagen): ?>
+                                <img src="<?php echo htmlspecialchars($rutaImagen); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
                             <?php else: ?>
                                 <div class="sin-imagen">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                        <circle cx="8" cy="8" r="2"></circle>
+                                        <path d="M21 15l-5-5L5 21"></path>
                                     </svg>
-                                    <span>Sin imagen</span>
                                 </div>
                             <?php endif; ?>
                         </div>
