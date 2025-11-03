@@ -199,11 +199,6 @@ function getColorEstado($estado) {
                             if ($imagenPrincipal): ?>
                                 <div class="producto-imagen-container" style="position: relative; cursor: pointer;" onclick="abrirVistaPrevia(<?php echo $producto['id']; ?>)">
                                     <img src="<?php echo htmlspecialchars($imagenPrincipal); ?>" alt="<?php echo htmlspecialchars($producto['nombre']); ?>" loading="lazy">
-                                    <?php if ($totalImagenes > 1): ?>
-                                    <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600;">
-                                        <?php echo $totalImagenes; ?> imágenes
-                                    </div>
-                                    <?php endif; ?>
                                 </div>
                             <?php else: ?>
                                 <div class="sin-imagen">
