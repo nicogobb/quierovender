@@ -74,6 +74,146 @@ function getColorEstado($estado) {
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <?php
+    // Definir paletas de colores para cada tema
+    $temasColores = [
+        'azul' => [
+            'primary' => '#3b82f6',
+            'primary-dark' => '#2563eb',
+            'primary-light' => '#60a5fa',
+            'gradient-start' => '#3b82f6',
+            'gradient-end' => '#1d4ed8',
+            'accent' => '#dbeafe'
+        ],
+        'verde' => [
+            'primary' => '#10b981',
+            'primary-dark' => '#059669',
+            'primary-light' => '#34d399',
+            'gradient-start' => '#10b981',
+            'gradient-end' => '#047857',
+            'accent' => '#d1fae5'
+        ],
+        'purpura' => [
+            'primary' => '#8b5cf6',
+            'primary-dark' => '#7c3aed',
+            'primary-light' => '#a78bfa',
+            'gradient-start' => '#8b5cf6',
+            'gradient-end' => '#6d28d9',
+            'accent' => '#e9d5ff'
+        ],
+        'rojo' => [
+            'primary' => '#ef4444',
+            'primary-dark' => '#dc2626',
+            'primary-light' => '#f87171',
+            'gradient-start' => '#ef4444',
+            'gradient-end' => '#b91c1c',
+            'accent' => '#fee2e2'
+        ],
+        'naranja' => [
+            'primary' => '#f97316',
+            'primary-dark' => '#ea580c',
+            'primary-light' => '#fb923c',
+            'gradient-start' => '#f97316',
+            'gradient-end' => '#c2410c',
+            'accent' => '#ffedd5'
+        ],
+        'teal' => [
+            'primary' => '#14b8a6',
+            'primary-dark' => '#0d9488',
+            'primary-light' => '#2dd4bf',
+            'gradient-start' => '#14b8a6',
+            'gradient-end' => '#0f766e',
+            'accent' => '#ccfbf1'
+        ],
+        'rosa' => [
+            'primary' => '#ec4899',
+            'primary-dark' => '#db2777',
+            'primary-light' => '#f472b6',
+            'gradient-start' => '#ec4899',
+            'gradient-end' => '#be185d',
+            'accent' => '#fce7f3'
+        ],
+        'gris' => [
+            'primary' => '#6b7280',
+            'primary-dark' => '#4b5563',
+            'primary-light' => '#9ca3af',
+            'gradient-start' => '#6b7280',
+            'gradient-end' => '#374151',
+            'accent' => '#f3f4f6'
+        ]
+    ];
+    
+    $temaTienda = $tienda['tema'] ?? 'azul';
+    if (!isset($temasColores[$temaTienda])) {
+        $temaTienda = 'azul';
+    }
+    $colores = $temasColores[$temaTienda];
+    ?>
+    <style>
+        :root {
+            --tema-primary: <?php echo $colores['primary']; ?>;
+            --tema-primary-dark: <?php echo $colores['primary-dark']; ?>;
+            --tema-primary-light: <?php echo $colores['primary-light']; ?>;
+            --tema-gradient-start: <?php echo $colores['gradient-start']; ?>;
+            --tema-gradient-end: <?php echo $colores['gradient-end']; ?>;
+            --tema-accent: <?php echo $colores['accent']; ?>;
+        }
+        
+        /* Header de la tienda con tema */
+        .tienda-header {
+            background: linear-gradient(135deg, var(--tema-gradient-start) 0%, var(--tema-gradient-end) 100%);
+            border-bottom: none;
+        }
+        
+        .tienda-header h2 {
+            color: white !important;
+        }
+        
+        .tienda-header p {
+            color: rgba(255, 255, 255, 0.9) !important;
+        }
+        
+        /* Botones de filtro activos */
+        .filtro-btn.active {
+            background: var(--tema-primary);
+            color: white;
+            border-color: var(--tema-primary);
+        }
+        
+        .filtro-btn:hover {
+            border-color: var(--tema-primary);
+            color: var(--tema-primary);
+        }
+        
+        /* Estadísticas con tema */
+        .estadistica.disponible {
+            background: linear-gradient(135deg, var(--tema-primary-light) 0%, var(--tema-primary) 100%);
+            border-color: var(--tema-primary);
+        }
+        
+        .estadistica.disponible .icono-estadistica {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Estado disponible en productos */
+        .estado.disponible {
+            color: var(--tema-primary);
+        }
+        
+        .estado.disponible svg {
+            color: var(--tema-primary);
+        }
+        
+        /* Icono de email con tema */
+        .icono-email {
+            background: var(--tema-primary) !important;
+        }
+        
+        .icono-email:hover {
+            background: var(--tema-primary-dark) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -108,11 +248,11 @@ function getColorEstado($estado) {
     </header>
     
     <!-- Header de la tienda -->
-    <div style="background: #fafafa; border-bottom: 1px solid #e5e5e5; padding: 40px 0;">
+    <div class="tienda-header" style="padding: 40px 0;">
         <div class="container" style="text-align: center;">
-            <h2 style="font-size: 2.5em; font-weight: 700; margin-bottom: 15px; color: #000000;"><?php echo htmlspecialchars($tienda['nombre']); ?></h2>
+            <h2 style="font-size: 2.5em; font-weight: 700; margin-bottom: 15px;"><?php echo htmlspecialchars($tienda['nombre']); ?></h2>
             <?php if ($tienda['descripcion']): ?>
-                <p style="font-size: 1.2em; color: #737373; max-width: 600px; margin: 0 auto;"><?php echo htmlspecialchars($tienda['descripcion']); ?></p>
+                <p style="font-size: 1.2em; max-width: 600px; margin: 0 auto;"><?php echo htmlspecialchars($tienda['descripcion']); ?></p>
             <?php endif; ?>
         </div>
     </div>

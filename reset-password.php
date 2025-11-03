@@ -4,7 +4,7 @@ require_once 'config/config.php';
 
 // Si ya está logueado, redirigir al admin
 if (isLoggedIn()) {
-    header('Location: admin');
+    header('Location: /admin');
     exit;
 }
 

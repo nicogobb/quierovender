@@ -60,7 +60,7 @@ function isAdmin() {
 // Requerir que el usuario sea administrador
 function requireAdmin() {
     if (!isAdmin()) {
-        header('Location: admin');
+        header('Location: /admin');
         exit;
     }
 }
@@ -68,7 +68,7 @@ function requireAdmin() {
 // Requerir login (redirige si no está logueado)
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: login');
+        header('Location: /login');
         exit;
     }
 }
@@ -161,7 +161,7 @@ function verificar2FA($code) {
 // Cerrar sesión
 function logout() {
     session_destroy();
-    header('Location: login');
+    header('Location: /login');
     exit;
 }
 ?>

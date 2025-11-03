@@ -35,6 +35,8 @@ if (!$isAdmin) {
 
 // Función helper para generar URLs del admin
 function adminUrl($path = 'admin', $params = []) {
+    // Asegurar que la ruta empiece con /
+    $path = '/' . ltrim($path, '/');
     return $path . ($params ? '?' . http_build_query($params) : '');
 }
 
@@ -433,6 +435,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $nombre = trim($_POST['nombre'] ?? '');
                 $slug = trim($_POST['slug'] ?? '');
                 $descripcion = trim($_POST['descripcion'] ?? '');
+                $tema = trim($_POST['tema'] ?? 'azul');
                 
                 // Validaciones
                 if (empty($nombre)) {
@@ -469,14 +472,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     break;
                 }
                 
+                // Validar tema
+                $temasValidos = ['azul', 'verde', 'purpura', 'rojo', 'naranja', 'teal', 'rosa', 'gris'];
+                if (!in_array($tema, $temasValidos)) {
+                    $tema = 'azul';
+                }
+                
                 // Actualizar la tienda
                 try {
-                    $stmt = $pdo->prepare("UPDATE tiendas SET nombre = ?, slug = ?, descripcion = ? WHERE id = ? AND usuario_id = ?");
-                    if ($stmt->execute([$nombre, $slug, $descripcion, $tiendaId, $currentUser['id']])) {
+                    $stmt = $pdo->prepare("UPDATE tiendas SET nombre = ?, slug = ?, descripcion = ?, tema = ? WHERE id = ? AND usuario_id = ?");
+                    if ($stmt->execute([$nombre, $slug, $descripcion, $tema, $tiendaId, $currentUser['id']])) {
                         // Actualizar $tiendaActual para reflejar los cambios
                         $tiendaActual['nombre'] = $nombre;
                         $tiendaActual['slug'] = $slug;
                         $tiendaActual['descripcion'] = $descripcion;
+                        $tiendaActual['tema'] = $tema;
                         
                         header('Location: ' . adminUrl('admin', ['success' => 'tienda_updated', 'tab' => 'mi-tienda']));
                         exit;
@@ -1351,6 +1361,34 @@ if (isset($_GET['editar']) && !$isAdmin) {
                     <textarea id="descripcion" name="descripcion" rows="4" 
                               placeholder="Describe brevemente tu tienda (opcional)"><?php echo htmlspecialchars($tiendaActual['descripcion'] ?? ''); ?></textarea>
                     <small>Esta descripción aparecerá en la página pública de tu tienda</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tema">Tema de Colores</label>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 10px;">
+                        <?php 
+                        $temas = [
+                            'azul' => ['nombre' => 'Azul', 'color' => '#3b82f6', 'preview' => '🔵'],
+                            'verde' => ['nombre' => 'Verde', 'color' => '#10b981', 'preview' => '🟢'],
+                            'purpura' => ['nombre' => 'Púrpura', 'color' => '#8b5cf6', 'preview' => '🟣'],
+                            'rojo' => ['nombre' => 'Rojo', 'color' => '#ef4444', 'preview' => '🔴'],
+                            'naranja' => ['nombre' => 'Naranja', 'color' => '#f97316', 'preview' => '🟠'],
+                            'teal' => ['nombre' => 'Turquesa', 'color' => '#14b8a6', 'preview' => '🔷'],
+                            'rosa' => ['nombre' => 'Rosa', 'color' => '#ec4899', 'preview' => '🌸'],
+                            'gris' => ['nombre' => 'Gris Elegante', 'color' => '#6b7280', 'preview' => '⚫']
+                        ];
+                        $temaActual = $tiendaActual['tema'] ?? 'azul';
+                        foreach ($temas as $valor => $info): 
+                        ?>
+                        <label style="cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 15px; border: 2px solid <?php echo $temaActual === $valor ? $info['color'] : '#e5e5e5'; ?>; border-radius: 12px; background: <?php echo $temaActual === $valor ? $info['color'] . '15' : 'white'; ?>; transition: all 0.2s;">
+                            <input type="radio" name="tema" value="<?php echo $valor; ?>" <?php echo $temaActual === $valor ? 'checked' : ''; ?> style="display: none;">
+                            <span style="font-size: 2em; margin-bottom: 8px;"><?php echo $info['preview']; ?></span>
+                            <span style="font-weight: 600; color: #000000; font-size: 0.9em;"><?php echo $info['nombre']; ?></span>
+                            <div style="width: 100%; height: 4px; background: <?php echo $info['color']; ?>; border-radius: 2px; margin-top: 8px;"></div>
+                        </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <small style="margin-top: 10px; display: block;">Elige el tema de colores para personalizar la apariencia de tu tienda</small>
                 </div>
                 
                 <button type="submit" class="btn btn-primary">
