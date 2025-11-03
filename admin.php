@@ -806,11 +806,17 @@ if ($isAdmin) {
 
 // Obtener producto para editar si existe (solo para usuarios tipo tienda)
 $producto_editar = null;
+$imagenes_producto = [];
 if (isset($_GET['editar']) && !$isAdmin) {
     $id = $_GET['editar'];
     $stmt = $pdo->prepare("SELECT * FROM productos WHERE id = ?");
     $stmt->execute([$id]);
     $producto_editar = $stmt->fetch();
+    
+    // Cargar imágenes de la galería si existe el producto
+    if ($producto_editar) {
+        $imagenes_producto = obtenerImagenesProducto($pdo, $producto_editar['id']);
+    }
 }
 ?>
 <!DOCTYPE html>
