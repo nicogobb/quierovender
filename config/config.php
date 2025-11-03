@@ -5,6 +5,40 @@ define('DB_NAME', 'quierovender');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 
+/**
+ * Obtiene la URL base del sitio
+ * Detecta automáticamente si está en subdirectorio o dominio raíz
+ */
+function getBaseUrl() {
+    // Obtener el directorio del script actual
+    $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+    $scriptDir = dirname($scriptName);
+    
+    // Normalizar separadores de directorio
+    $scriptDir = str_replace('\\', '/', $scriptDir);
+    
+    // Si está en la raíz, devolver '/'
+    if ($scriptDir === '/' || $scriptDir === '.') {
+        return '/';
+    }
+    
+    // Si está en un subdirectorio, devolver ese subdirectorio
+    return rtrim($scriptDir, '/') . '/';
+}
+
+/**
+ * Construye una URL absoluta para redirección
+ * Funciona tanto en raíz como en subdirectorio
+ */
+function url($path = '') {
+    $base = getBaseUrl();
+    $path = ltrim($path, '/');
+    
+    // Si la base es '/', simplemente devolver '/path'
+    // Si la base es '/subdir/', devolver '/subdir/path'
+    return rtrim($base, '/') . '/' . $path;
+}
+
 // Establecer conexión con la base de datos
 function getDBConnection() {
     try {

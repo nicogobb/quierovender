@@ -35,9 +35,15 @@ if (!$isAdmin) {
 
 // Función helper para generar URLs del admin
 function adminUrl($path = 'admin', $params = []) {
-    // Asegurar que la ruta empiece con /
-    $path = '/' . ltrim($path, '/');
-    return $path . ($params ? '?' . http_build_query($params) : '');
+    // Usar la función url() si existe, sino construir manualmente
+    if (function_exists('url')) {
+        $baseUrl = url($path);
+    } else {
+        // Fallback: construir URL relativa a la raíz
+        $path = ltrim($path, '/');
+        $baseUrl = '/' . $path;
+    }
+    return $baseUrl . ($params ? '?' . http_build_query($params) : '');
 }
 
 // Manejo de acciones

@@ -1,9 +1,10 @@
 <?php
+require_once 'config/config.php';
 require_once 'config/auth.php';
 
 // Si ya está logueado, redirigir al admin
 if (isLoggedIn()) {
-    header('Location: /admin');
+    header('Location: ' . url('admin'));
     exit;
 }
 
@@ -21,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Por favor ingresa el código de autenticación';
         } else {
             if (verificar2FA($code2FA)) {
-                header('Location: /admin');
+                header('Location: ' . url('admin'));
                 exit;
             } else {
                 $error = 'Código de autenticación incorrecto';
@@ -34,11 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $result = login($username, $password);
             if ($result === true) {
-                header('Location: /admin');
+                header('Location: ' . url('admin'));
                 exit;
             } elseif ($result === '2FA_REQUIRED') {
                 // Redirigir a la misma página para mostrar formulario 2FA
-                header('Location: /login?2fa=required');
+                header('Location: ' . url('login') . '?2fa=required');
                 exit;
             } else {
                 $error = 'Usuario o contraseña incorrectos';

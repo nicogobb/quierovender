@@ -4,6 +4,14 @@ session_start();
 
 require_once 'config.php';
 
+// Función helper para URLs (si no existe)
+if (!function_exists('url')) {
+    function url($path = '') {
+        require_once __DIR__ . '/config.php';
+        return getBaseUrl() . ltrim($path, '/');
+    }
+}
+
 // Verificar si el usuario está logueado
 function isLoggedIn() {
     return isset($_SESSION['user_id']) && isset($_SESSION['username']);
@@ -60,7 +68,7 @@ function isAdmin() {
 // Requerir que el usuario sea administrador
 function requireAdmin() {
     if (!isAdmin()) {
-        header('Location: /admin');
+        header('Location: ' . url('admin'));
         exit;
     }
 }
@@ -68,7 +76,7 @@ function requireAdmin() {
 // Requerir login (redirige si no está logueado)
 function requireLogin() {
     if (!isLoggedIn()) {
-        header('Location: /login');
+        header('Location: ' . url('login'));
         exit;
     }
 }
@@ -161,7 +169,7 @@ function verificar2FA($code) {
 // Cerrar sesión
 function logout() {
     session_destroy();
-    header('Location: /login');
+    header('Location: ' . url('login'));
     exit;
 }
 ?>
