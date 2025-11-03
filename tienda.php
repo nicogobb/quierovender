@@ -71,6 +71,7 @@ function getColorEstado($estado) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($tienda['nombre']); ?> - QuieroVender</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
 </head>
@@ -284,7 +285,7 @@ function getColorEstado($estado) {
 
     <footer>
         <div class="container">
-            <p>Para consultas, contactanos</p>
+            <p>© <?php echo date('Y'); ?> QuieroVender - Tu tienda personal para vender lo que ya no necesitas</p>
         </div>
     </footer>
 

@@ -824,7 +824,8 @@ if (isset($_GET['editar']) && !$isAdmin) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administración - Venta de Artículos</title>
+    <title>Administración - QuieroVender</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="assets/css/admin-style.css">
 </head>
 <body>
@@ -1680,6 +1681,12 @@ if (isset($_GET['editar']) && !$isAdmin) {
             }
         });
     </script>
+
+    <footer>
+        <div class="container">
+            <p>© <?php echo date('Y'); ?> QuieroVender - Tu tienda personal para vender lo que ya no necesitas</p>
+        </div>
+    </footer>
 </body>
 </html>
 <?php

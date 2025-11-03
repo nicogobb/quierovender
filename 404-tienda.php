@@ -11,6 +11,7 @@ $slug = $_GET['slug'] ?? '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tienda no encontrada - QuieroVender</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <style>
@@ -172,9 +173,7 @@ $slug = $_GET['slug'] ?? '';
 
     <footer>
         <div class="container">
-            <p style="text-align: center; padding: 60px 0;">
-                &copy; <?php echo date('Y'); ?> QuieroVender. Todos los derechos reservados.
-            </p>
+            <p>© <?php echo date('Y'); ?> QuieroVender - Tu tienda personal para vender lo que ya no necesitas</p>
         </div>
     </footer>
 </body>

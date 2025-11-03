@@ -12,12 +12,18 @@ body {
     color: #1a1a1a;
     background: #ffffff;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
 .container {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px;
+}
+
+main {
+    flex: 1;
 }
 
 /* Header */
@@ -396,5 +402,19 @@ tbody tr:hover {
         flex-direction: column;
         gap: 5px;
     }
+}
+
+footer {
+    background: #fafafa;
+    color: #737373;
+    text-align: center;
+    padding: 60px 0;
+    border-top: 1px solid #e5e5e5;
+}
+
+footer p {
+    font-size: 1.1em;
+    opacity: 0.9;
+    font-weight: 300;
 }
 
