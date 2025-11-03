@@ -50,6 +50,7 @@ try {
                     </div>
                 </a>
                 <div class="header-actions">
+                    <a href="register" class="btn-header btn-header-secondary">Registrarse</a>
                     <a href="login" class="btn-header btn-header-primary">Iniciar Sesión</a>
                 </div>
             </div>
@@ -62,6 +63,7 @@ try {
                 <h1>Vende lo que ya no necesitas<br>de forma simple y directa</h1>
                 <p class="tagline">Crea tu tienda personal en minutos y comparte fácilmente con tus conocidos</p>
                 <div class="cta-buttons">
+                    <a href="register" class="btn-hero btn-hero-primary">Crear mi Tienda Gratis</a>
                     <a href="#como-funciona" class="btn-hero btn-hero-secondary">Ver cómo funciona</a>
                 </div>
             </div>
@@ -160,13 +162,13 @@ try {
             <div class="steps">
                 <div class="step">
                     <div class="step-number">1</div>
-                    <h3>Contacta con un administrador</h3>
-                    <p>Comunícate con un administrador para solicitar tu cuenta. Te asignarán una tienda personal con tu URL única (quierovender.com/tu-tienda).</p>
+                    <h3>Regístrate gratis</h3>
+                    <p>Crea tu cuenta en segundos. Solo necesitas un usuario, correo electrónico y contraseña. Tu tienda se creará automáticamente con una URL única (quierovender.com/tu-tienda).</p>
                 </div>
                 <div class="step">
                     <div class="step-number">2</div>
-                    <h3>Accede a tu panel</h3>
-                    <p>Una vez que tengas tu cuenta, inicia sesión en el panel de administración donde podrás gestionar tu tienda y productos.</p>
+                    <h3>Personaliza tu tienda</h3>
+                    <p>Accede a tu panel de administración y configura el nombre de tu tienda, añade tu información de contacto y personaliza tu espacio.</p>
                 </div>
                 <div class="step">
                     <div class="step-number">3</div>

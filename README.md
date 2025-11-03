@@ -11,8 +11,10 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Gestión independiente de cada tienda
 
 ### Sistema de Roles
-- ✅ **Administradores**: Gestionan usuarios del sistema
-- ✅ **Tiendas**: Administran sus propios productos y configuración de tienda
+- ✅ **Administradores**: Gestionan usuarios del sistema (solo pueden ser creados por otros admins)
+- ✅ **Tiendas**: Administran sus propios productos y configuración de tienda (pueden registrarse libremente)
+- ✅ **Registro público**: Cualquier usuario puede crear su cuenta y tienda automáticamente
+- ✅ **Creación automática de tienda**: Al registrarse, se crea automáticamente una tienda con slug único
 
 ### Gestión de Productos
 - ✅ Estados: Disponible, Reservado, Vendido
@@ -41,7 +43,7 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Confirmación de nueva contraseña
 
 ### Interfaz de Usuario
-- ✅ Landing page moderna y profesional
+- ✅ Landing page moderna y profesional con botones de registro
 - ✅ Páginas de tienda públicas personalizadas
 - ✅ Panel de administración intuitivo
 - ✅ Diseño responsive y minimalista
@@ -50,6 +52,10 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - ✅ Botones de contacto directo (WhatsApp y Email) en productos
 - ✅ Mensajes pre-rellenados con información del producto
 - ✅ Contacto solo disponible para productos "disponibles"
+- ✅ Header con tipografía moderna (Playfair Display en cursiva)
+- ✅ Icono de tienda personalizado en el header
+- ✅ Mensaje centrado cuando no hay productos en la tienda
+- ✅ Sección "Cómo funciona" actualizada para registro público
 
 ## 🚀 Instalación
 
@@ -57,6 +63,8 @@ Plataforma multi-tenant para que usuarios puedan crear sus propias tiendas onlin
 - PHP 7.4 o superior
 - MySQL 5.7 o superior (o MariaDB)
 - Servidor web (Apache/Nginx) o PHP built-in server
+
+**Nota importante:** A partir de esta versión, los usuarios pueden registrarse de forma independiente. No es necesario contacto con un administrador para obtener una cuenta. Solo los administradores pueden crear usuarios tipo "admin".
 
 ### 2. Base de datos
 
@@ -95,6 +103,7 @@ php -S localhost:8000 router.php
 
 Luego accede a:
 - Landing page: `http://localhost:8000/` o `http://localhost:8000/index`
+- Registro: `http://localhost:8000/register`
 - Login: `http://localhost:8000/login`
 - Panel admin: `http://localhost:8000/admin`
 - Tienda ejemplo: `http://localhost:8000/mi-tienda`
@@ -151,7 +160,23 @@ assets/images/
 ## 📖 Uso
 
 ### Landing Page (`index.php` o `/`)
-Página de presentación de la plataforma que explica el servicio y permite a usuarios crear sus propias tiendas.
+Página de presentación de la plataforma que explica el servicio. Características:
+- Botones de registro e inicio de sesión en el header
+- Botón principal "Crear mi Tienda Gratis" en el hero
+- Sección "Cómo funciona" con 4 pasos explicando el proceso de registro y uso
+- Diseño moderno con tipografía elegante (Playfair Display en cursiva para el nombre)
+- Icono de tienda personalizado con letrero "SALE"
+
+### Registro (`/register`)
+Los usuarios pueden crear su cuenta de forma independiente desde una página dedicada. Características:
+- Formulario completo con validación en tiempo real
+- Campos: usuario, email, contraseña, nombre completo (opcional), teléfono (opcional), nombre de tienda (opcional)
+- Validaciones: usuario único, email válido, contraseña mínima de 6 caracteres
+- Se crea automáticamente un usuario tipo "tienda"
+- Se genera automáticamente una tienda personal con slug único
+- Los usuarios pueden personalizar el nombre de su tienda durante el registro
+- Solo los administradores pueden crear usuarios tipo "admin" desde el panel
+- Diseño consistente con el resto de la plataforma
 
 ### Páginas de Tienda (`/[slug-tienda]`)
 Cada tienda tiene su propia URL pública accesible mediante su slug único. Los visitantes pueden:
@@ -202,6 +227,7 @@ Cada tienda tiene su propia URL pública accesible mediante su slug único. Los 
 El sistema soporta URLs limpias:
 - `/` → Landing page
 - `/index` → Landing page
+- `/register` → Página de registro público
 - `/login` → Página de login
 - `/admin` → Panel de administración
 - `/logout` → Cerrar sesión
@@ -215,6 +241,7 @@ vendotodo/
 ├── tienda.php            # Página pública de cada tienda
 ├── admin.php             # Panel de administración
 ├── login.php             # Página de inicio de sesión
+├── register.php          # Página de registro público
 ├── logout.php            # Cerrar sesión
 ├── 404-tienda.php        # Página 404 personalizada para tiendas no encontradas
 ├── router.php            # Router para PHP built-in server (desarrollo)
@@ -294,10 +321,13 @@ Para instrucciones detalladas sobre cómo desplegar en Apache o Nginx, consulta 
 
 El sistema utiliza un diseño minimalista y moderno:
 - Paleta de colores: Negro, gris y blanco
-- Tipografía: Inter (Google Fonts)
+- Tipografía: Inter (Google Fonts) para texto general, Playfair Display (cursiva) para el nombre de la marca
 - Diseño responsive
-- Header sticky
-- Transiciones suaves
+- Header sticky con gradiente oscuro elegante
+- Icono de tienda personalizado con letrero "SALE" en el header
+- Transiciones suaves y efectos hover elegantes
+- Mensajes de estado centrados cuando no hay contenido
+- Placeholder simple y agradable para productos sin imagen
 
 ## 🔒 Seguridad
 
@@ -317,16 +347,12 @@ El sistema utiliza un diseño minimalista y moderno:
 - [x] Sistema de contactos/consultas por producto ✅
 - [x] Cambio de contraseña desde el panel ✅
 - [x] Organización de imágenes por carpeta de tienda ✅
+- [x] Sistema de registro público ✅
+- [x] Creación automática de tienda al registrarse ✅
 - [ ] Galería de imágenes múltiples por producto
-- [ ] Categorías de productos
 - [ ] Estadísticas avanzadas
 - [ ] Sistema de notificaciones
-- [ ] Exportar productos a PDF
-- [ ] API REST para integraciones
-- [ ] Sistema de favoritos
-- [ ] Compartir productos en redes sociales
 - [ ] Vista previa mejorada de productos
-- [ ] Sistema de reseñas/valoraciones
 - [ ] Recuperación de contraseña por email
 - [ ] Autenticación de dos factores (2FA)
 

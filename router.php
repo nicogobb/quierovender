@@ -38,6 +38,7 @@ $routes = [
     'index' => 'index.php',
     'admin' => 'admin.php',
     'login' => 'login.php',
+    'register' => 'register.php',
     'logout' => 'logout.php',
 ];
 
