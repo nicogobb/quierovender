@@ -68,6 +68,10 @@ function isAdmin() {
 // Requerir que el usuario sea administrador
 function requireAdmin() {
     if (!isAdmin()) {
+        // Limpiar cualquier output antes de redirigir
+        if (ob_get_level()) {
+            ob_end_clean();
+        }
         header('Location: ' . url('admin'));
         exit;
     }
@@ -76,6 +80,10 @@ function requireAdmin() {
 // Requerir login (redirige si no está logueado)
 function requireLogin() {
     if (!isLoggedIn()) {
+        // Limpiar cualquier output antes de redirigir
+        if (ob_get_level()) {
+            ob_end_clean();
+        }
         header('Location: ' . url('login'));
         exit;
     }
@@ -168,6 +176,10 @@ function verificar2FA($code) {
 
 // Cerrar sesión
 function logout() {
+    // Limpiar cualquier output antes de redirigir
+    if (ob_get_level()) {
+        ob_end_clean();
+    }
     session_destroy();
     header('Location: ' . url('login'));
     exit;

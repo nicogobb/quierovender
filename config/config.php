@@ -18,12 +18,19 @@ function getBaseUrl() {
     $scriptDir = str_replace('\\', '/', $scriptDir);
     
     // Si está en la raíz, devolver '/'
-    if ($scriptDir === '/' || $scriptDir === '.') {
+    if ($scriptDir === '/' || $scriptDir === '.' || $scriptDir === '') {
         return '/';
     }
     
     // Si está en un subdirectorio, devolver ese subdirectorio
-    return rtrim($scriptDir, '/') . '/';
+    $basePath = rtrim($scriptDir, '/') . '/';
+    
+    // Asegurar que empiece con /
+    if (strpos($basePath, '/') !== 0) {
+        $basePath = '/' . $basePath;
+    }
+    
+    return $basePath;
 }
 
 /**
@@ -32,11 +39,21 @@ function getBaseUrl() {
  */
 function url($path = '') {
     $base = getBaseUrl();
-    $path = ltrim($path, '/');
+    $path = trim($path, '/');
     
-    // Si la base es '/', simplemente devolver '/path'
-    // Si la base es '/subdir/', devolver '/subdir/path'
-    return rtrim($base, '/') . '/' . $path;
+    // Si el path está vacío, solo devolver la base
+    if (empty($path)) {
+        return rtrim($base, '/') ?: '/';
+    }
+    
+    // Construir la URL
+    if ($base === '/') {
+        // Estamos en la raíz
+        return '/' . $path;
+    } else {
+        // Estamos en un subdirectorio
+        return rtrim($base, '/') . '/' . $path;
+    }
 }
 
 // Establecer conexión con la base de datos

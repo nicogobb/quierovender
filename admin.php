@@ -46,6 +46,15 @@ function adminUrl($path = 'admin', $params = []) {
     return $baseUrl . ($params ? '?' . http_build_query($params) : '');
 }
 
+// Función helper para redirigir limpiando el output buffer
+function redirect($url) {
+    if (ob_get_level()) {
+        ob_end_clean();
+    }
+    header('Location: ' . $url);
+    exit;
+}
+
 // Manejo de acciones
 $mensaje = '';
 $mensaje_tipo = '';

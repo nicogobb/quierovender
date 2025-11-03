@@ -1,9 +1,15 @@
 <?php
+// Activar output buffering para evitar errores de headers
+if (!ob_get_level()) {
+    ob_start();
+}
+
 require_once 'config/config.php';
 require_once 'config/auth.php';
 
 // Si ya está logueado, redirigir al admin
 if (isLoggedIn()) {
+    ob_end_clean(); // Limpiar cualquier output antes de redirigir
     header('Location: ' . url('admin'));
     exit;
 }

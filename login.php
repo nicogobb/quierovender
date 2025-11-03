@@ -1,9 +1,15 @@
 <?php
+// Activar output buffering para evitar errores de headers
+if (!ob_get_level()) {
+    ob_start();
+}
+
 require_once 'config/config.php';
 require_once 'config/auth.php';
 
 // Si ya está logueado, redirigir al admin
 if (isLoggedIn()) {
+    ob_end_clean(); // Limpiar cualquier output antes de redirigir
     header('Location: ' . url('admin'));
     exit;
 }
@@ -22,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Por favor ingresa el código de autenticación';
         } else {
             if (verificar2FA($code2FA)) {
+                ob_end_clean(); // Limpiar cualquier output antes de redirigir
                 header('Location: ' . url('admin'));
                 exit;
             } else {
@@ -35,10 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $result = login($username, $password);
             if ($result === true) {
+                ob_end_clean(); // Limpiar cualquier output antes de redirigir
                 header('Location: ' . url('admin'));
                 exit;
             } elseif ($result === '2FA_REQUIRED') {
                 // Redirigir a la misma página para mostrar formulario 2FA
+                ob_end_clean(); // Limpiar cualquier output antes de redirigir
                 header('Location: ' . url('login') . '?2fa=required');
                 exit;
             } else {
