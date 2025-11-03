@@ -910,7 +910,7 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 </div>
                 <?php endif; ?>
                 <a href="/" class="volver">← Volver al sitio</a>
-                <a href="logout" class="volver logout">Cerrar Sesión</a>
+                <a href="<?php echo url('logout'); ?>" class="volver logout">Cerrar Sesión</a>
             </div>
         </div>
     </header>
