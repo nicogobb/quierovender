@@ -80,15 +80,27 @@ function getColorEstado($estado) {
             <div class="header-content">
                 <a href="/" class="header-logo">
                     <div class="header-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-                            <line x1="12" y1="11" x2="12" y2="17"></line>
-                            <line x1="8" y1="11" x2="8" y2="17"></line>
-                            <line x1="16" y1="11" x2="16" y2="17"></line>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 3px rgba(255,255,255,0.4));">
+                            <!-- Fondo de tienda -->
+                            <path d="M4 8h16v12H4z" fill="currentColor" opacity="0.15" stroke="none"></path>
+                            <path d="M4 8h16v12H4z" stroke-width="2"></path>
+                            <!-- Techo -->
+                            <path d="M2 8l10-4 10 4" stroke-width="2.5"></path>
+                            <!-- Puerta -->
+                            <rect x="9" y="14" width="6" height="6" rx="1" stroke-width="2"></rect>
+                            <circle cx="13.5" cy="17" r="0.8" fill="currentColor" opacity="0.6"></circle>
+                            <!-- Ventana -->
+                            <rect x="16" y="10" width="3" height="3" rx="0.5" stroke-width="1.5"></rect>
+                            <line x1="17.5" y1="10" x2="17.5" y2="13" stroke-width="1.5"></line>
+                            <line x1="16" y1="11.5" x2="19" y2="11.5" stroke-width="1.5"></line>
+                            <!-- Letrero de venta -->
+                            <path d="M5 4h6v2H5z" fill="currentColor" opacity="0.9"></path>
+                            <text x="8" y="5.5" font-size="3" font-weight="bold" fill="white" text-anchor="middle" style="font-family: Arial, sans-serif;">SALE</text>
                         </svg>
                     </div>
-                    <h1>QuieroVender</h1>
+                    <div class="header-brand">
+                        <h1>QuieroVender</h1>
+                    </div>
                 </a>
             </div>
         </div>

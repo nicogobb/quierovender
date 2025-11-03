@@ -26,10 +26,22 @@ try {
             <div class="header-content">
                 <a href="/" class="header-logo">
                     <div class="header-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                            <line x1="3" y1="6" x2="21" y2="6"></line>
-                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 3px rgba(255,255,255,0.4));">
+                            <!-- Fondo de tienda -->
+                            <path d="M4 8h16v12H4z" fill="currentColor" opacity="0.15" stroke="none"></path>
+                            <path d="M4 8h16v12H4z" stroke-width="2"></path>
+                            <!-- Techo -->
+                            <path d="M2 8l10-4 10 4" stroke-width="2.5"></path>
+                            <!-- Puerta -->
+                            <rect x="9" y="14" width="6" height="6" rx="1" stroke-width="2"></rect>
+                            <circle cx="13.5" cy="17" r="0.8" fill="currentColor" opacity="0.6"></circle>
+                            <!-- Ventana -->
+                            <rect x="16" y="10" width="3" height="3" rx="0.5" stroke-width="1.5"></rect>
+                            <line x1="17.5" y1="10" x2="17.5" y2="13" stroke-width="1.5"></line>
+                            <line x1="16" y1="11.5" x2="19" y2="11.5" stroke-width="1.5"></line>
+                            <!-- Letrero de venta -->
+                            <path d="M5 4h6v2H5z" fill="currentColor" opacity="0.9"></path>
+                            <text x="8" y="5.5" font-size="3" font-weight="bold" fill="white" text-anchor="middle" style="font-family: Arial, sans-serif;">SALE</text>
                         </svg>
                     </div>
                     <div class="header-brand">
@@ -166,13 +178,6 @@ try {
                     <h3>Comparte y vende</h3>
                     <p>Comparte el enlace único de tu tienda con tus conocidos por WhatsApp, email o redes sociales. Coordina la venta directamente con ellos.</p>
                 </div>
-            </div>
-        </section>
-
-        <section class="final-cta">
-            <div class="container">
-                <h2>¿Listo para empezar?</h2>
-                <p>Contacta con un administrador para obtener tu tienda y comienza a vender de forma simple y directa</p>
             </div>
         </section>
     </main>
