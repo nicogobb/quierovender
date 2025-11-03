@@ -50,7 +50,13 @@ try {
                         <span class="header-tagline">Tu tienda personal</span>
                     </div>
                 </a>
-                <div class="header-actions">
+                <button class="menu-toggle" id="menu-toggle" aria-label="Menú">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+                <div class="menu-overlay" id="menu-overlay"></div>
+                <div class="header-actions" id="header-actions">
                     <a href="register" class="btn-header btn-header-secondary">Registrarse</a>
                     <a href="login" class="btn-header btn-header-primary">Iniciar Sesión</a>
                 </div>
@@ -76,7 +82,7 @@ try {
                 <p>
                     En plataformas masivas de venta online, tus productos compiten con millones de anuncios, 
                     lo que hace difícil que sean vistos por las personas que realmente te conocen. Además, 
-                    muchas veces cobran comisiones altas y el proceso puede ser complicado y impersonal.
+                    muchas veces cobran comisiones altas y el proceso puede ser complicado e impersonal.
                 </p>
                 <p style="margin-top: 30px; font-weight: 600; color: #000000;">
                     QuieroVender es diferente. Crea tu propia tienda, comparte el enlace directamente con tus conocidos, 
@@ -190,5 +196,50 @@ try {
             <p>© <?php echo date('Y'); ?> QuieroVender - Tu tienda personal para vender lo que ya no necesitas</p>
         </div>
     </footer>
+
+    <script>
+        // Menú hamburguesa
+        const menuToggle = document.getElementById('menu-toggle');
+        const headerActions = document.getElementById('header-actions');
+        
+        const menuOverlay = document.getElementById('menu-overlay');
+        
+        function toggleMenu() {
+            menuToggle.classList.toggle('active');
+            headerActions.classList.toggle('active');
+            if (menuOverlay) {
+                menuOverlay.classList.toggle('active');
+            }
+        }
+        
+        function closeMenu() {
+            menuToggle.classList.remove('active');
+            headerActions.classList.remove('active');
+            if (menuOverlay) {
+                menuOverlay.classList.remove('active');
+            }
+        }
+        
+        if (menuToggle && headerActions) {
+            menuToggle.addEventListener('click', toggleMenu);
+            
+            if (menuOverlay) {
+                menuOverlay.addEventListener('click', closeMenu);
+            }
+            
+            // Cerrar menú al hacer clic en un enlace
+            const menuLinks = headerActions.querySelectorAll('a');
+            menuLinks.forEach(link => {
+                link.addEventListener('click', closeMenu);
+            });
+            
+            // Cerrar menú con ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && headerActions.classList.contains('active')) {
+                    closeMenu();
+                }
+            });
+        }
+    </script>
 </body>
 </html>
