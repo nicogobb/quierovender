@@ -74,6 +74,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $descripcion = $_POST['descripcion'] ?? '';
                 $precio = $_POST['precio'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
+                $link_referencia = !empty($_POST['link_referencia']) ? trim($_POST['link_referencia']) : null;
+                
+                // Validar URL si se proporciona
+                if ($link_referencia && !filter_var($link_referencia, FILTER_VALIDATE_URL)) {
+                    $mensaje = 'El link de referencia debe ser una URL válida (ej: https://ejemplo.com)';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 
                 // Obtener tienda_id del usuario actual
                 if (!$tiendaId) {
@@ -91,8 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 
-                $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen, tienda_id) VALUES (?, ?, ?, ?, ?, ?)");
-                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $tiendaId])) {
+                $stmt = $pdo->prepare("INSERT INTO productos (nombre, descripcion, precio, estado, imagen, link_referencia, tienda_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $link_referencia, $tiendaId])) {
                     $productoId = $pdo->lastInsertId();
                     
                     // Manejar subida de múltiples imágenes
@@ -127,6 +135,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $descripcion = $_POST['descripcion'] ?? '';
                 $precio = $_POST['precio'] ?? 0;
                 $estado = $_POST['estado'] ?? ESTADO_DISPONIBLE;
+                $link_referencia = !empty($_POST['link_referencia']) ? trim($_POST['link_referencia']) : null;
+                
+                // Validar URL si se proporciona
+                if ($link_referencia && !filter_var($link_referencia, FILTER_VALIDATE_URL)) {
+                    $mensaje = 'El link de referencia debe ser una URL válida (ej: https://ejemplo.com)';
+                    $mensaje_tipo = 'error';
+                    break;
+                }
                 
                 // Verificar que el producto pertenezca a la tienda del usuario
                 if ($tiendaId) {
@@ -166,8 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 
-                $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ? WHERE id = ?");
-                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $id])) {
+                $stmt = $pdo->prepare("UPDATE productos SET nombre = ?, descripcion = ?, precio = ?, estado = ?, imagen = ?, link_referencia = ? WHERE id = ?");
+                if ($stmt->execute([$nombre, $descripcion, $precio, $estado, $imagen, $link_referencia, $id])) {
                     crearNotificacion($pdo, $currentUser['id'], 'Producto actualizado', "Se actualizó el producto '{$nombre}'", 'success');
                     header('Location: ' . adminUrl('admin', ['success' => 'updated']));
                     exit;
@@ -1048,6 +1064,16 @@ if (isset($_GET['editar']) && !$isAdmin) {
                             <option value="vendido" <?php echo ($producto_editar['estado'] ?? '') === 'vendido' ? 'selected' : ''; ?>>Vendido</option>
                         </select>
                     </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="link_referencia">Link de referencia para comparar precios (opcional)</label>
+                    <input type="url" id="link_referencia" name="link_referencia" 
+                           placeholder="https://ejemplo.com/producto" 
+                           value="<?php echo htmlspecialchars($producto_editar['link_referencia'] ?? ''); ?>">
+                    <small style="display: block; margin-top: 6px; color: #737373; font-size: 0.85em;">
+                        Agrega un enlace donde se vende el mismo producto para que los visitantes puedan comparar precios
+                    </small>
                 </div>
                 
                 <div class="form-group">

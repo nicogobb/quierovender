@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS productos (
     precio DECIMAL(10, 2) NOT NULL,
     imagen VARCHAR(255),
     estado ENUM('disponible', 'reservado', 'vendido') DEFAULT 'disponible',
+    link_referencia VARCHAR(500) DEFAULT NULL COMMENT 'Link de referencia para comparar precios del mismo producto en otro sitio',
     tienda_id INT NOT NULL,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
