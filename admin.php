@@ -983,29 +983,29 @@ if (isset($_GET['editar']) && !$isAdmin) {
         <?php endif; ?>
 
         <!-- Pestañas de navegación -->
-        <div style="display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 2px solid #e5e5e5;">
+        <div class="admin-tabs">
             <?php if (!$isAdmin): ?>
-            <a href="?tab=productos" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'productos' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'productos' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'productos' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=productos" class="admin-tab <?php echo $tab_activa === 'productos' ? 'active' : ''; ?>">
                 📦 Productos
             </a>
             <?php if ($tiendaId): ?>
-            <a href="?tab=mi-tienda" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'mi-tienda' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'mi-tienda' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'mi-tienda' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=mi-tienda" class="admin-tab <?php echo $tab_activa === 'mi-tienda' ? 'active' : ''; ?>">
                 🏪 Mi Tienda
             </a>
-            <a href="?tab=estadisticas" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'estadisticas' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'estadisticas' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'estadisticas' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=estadisticas" class="admin-tab <?php echo $tab_activa === 'estadisticas' ? 'active' : ''; ?>">
                 📊 Estadísticas
             </a>
             <?php endif; ?>
             <?php endif; ?>
             <?php if ($isAdmin): ?>
-            <a href="?tab=usuarios" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'usuarios' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'usuarios' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'usuarios' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=usuarios" class="admin-tab <?php echo $tab_activa === 'usuarios' ? 'active' : ''; ?>">
                 👥 Usuarios
             </a>
             <?php endif; ?>
-            <a href="?tab=cambiar-password" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === 'cambiar-password' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === 'cambiar-password' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === 'cambiar-password' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=cambiar-password" class="admin-tab <?php echo $tab_activa === 'cambiar-password' ? 'active' : ''; ?>">
                 🔒 Cambiar Contraseña
             </a>
-            <a href="?tab=2fa" style="padding: 12px 24px; text-decoration: none; color: <?php echo $tab_activa === '2fa' ? '#000000' : '#737373'; ?>; border-bottom: 2px solid <?php echo $tab_activa === '2fa' ? '#000000' : 'transparent'; ?>; margin-bottom: -2px; font-weight: <?php echo $tab_activa === '2fa' ? '600' : '400'; ?>; transition: all 0.2s;">
+            <a href="?tab=2fa" class="admin-tab <?php echo $tab_activa === '2fa' ? 'active' : ''; ?>">
                 🔐 Autenticación 2FA
             </a>
         </div>
@@ -1380,7 +1380,7 @@ if (isset($_GET['editar']) && !$isAdmin) {
                 
                 <div class="form-group">
                     <label for="tema">Tema de Colores</label>
-                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 10px;">
+                    <div id="temas-container" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 10px;">
                         <?php 
                         $temas = [
                             'azul' => ['nombre' => 'Azul', 'color' => '#3b82f6', 'preview' => '🔵'],

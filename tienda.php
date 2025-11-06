@@ -30,7 +30,7 @@ try {
     $usuarioTienda = $stmt->fetch();
     
     // Obtener productos de la tienda (incluyendo vendidos)
-    $stmt = $pdo->prepare("SELECT * FROM productos WHERE tienda_id = ? ORDER BY fecha_creacion DESC");
+    $stmt = $pdo->prepare("SELECT * FROM productos WHERE tienda_id = ? ORDER BY RAND()");
     $stmt->execute([$tienda['id']]);
     $productos = $stmt->fetchAll();
     
